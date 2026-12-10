@@ -1,0 +1,37 @@
+
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+
+const app = express();
+
+// Security middleware
+app.use(helmet());
+
+// Frontend communication
+app.use(
+    cors({
+        origin: "http://localhost:5173",
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+        credentials: true,
+    })
+);
+
+// Request parsing
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Request logging
+app.use(morgan("dev"));
+
+// API health check
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "The Village Farm API is running successfully!",
+        timestamp: new Date().toISOString(),
+    });
+});
+
+export default app;

@@ -1,0 +1,202 @@
+# 🐔 The Village Farm — Organic & Free-Range Poultry ERP & D2C Store
+
+[![React 19](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Lucide Icons](https://img.shields.io/badge/Lucide-React-F56565?logo=feather&logoColor=white)](https://lucide.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+> **The Village Farm** is an end-to-end, omnichannel poultry farm ERP and gourmet D2C (Direct-to-Consumer) fresh cuts platform. It seamlessly connects ethical pasture-raised poultry farming, cold-chain logistics, and retail customer delivery into a single unified web experience.
+
+---
+
+## 📋 Table of Contents
+
+- [✨ Key Highlights](#-key-highlights)
+- [🌐 System Architecture & The 4 Portals](#-system-architecture--the-4-portals)
+  - [1. Customer D2C Store & Ordering Hub](#1-customer-d2c-store--ordering-hub)
+  - [2. Farm Operations & Management ERP](#2-farm-operations--management-erp)
+  - [3. Logistics & Dispatch Command Center](#3-logistics--dispatch-command-center)
+  - [4. Driver Mobile Delivery App](#4-driver-mobile-delivery-app)
+- [🎨 Design System & Brand Palette](#-design-system--brand-palette)
+- [🚀 Quick Start & Installation](#-quick-start--installation)
+- [🔑 Demo Credentials & Role Access](#-demo-credentials--role-access)
+- [📂 Project Directory Structure](#-project-directory-structure)
+- [🛠️ Available Scripts](#️-available-scripts)
+- [📄 License](#-license)
+
+---
+
+## ✨ Key Highlights
+
+- **Omnichannel Farm-to-Fork Platform**: Connects live flock management, feed procurement, processing, logistics, and retail e-commerce in one system.
+- **Modern D2C Gourmet Aesthetic**: Designed with an ultra-clean, high-conversion visual identity inspired by top meat & poultry D2C brands (Licious, TenderCuts).
+- **Interactive OpenStreetMap Tracking**: Built-in Leaflet-powered maps featuring real-time dispatch routes and driver location simulation.
+- **Instant Role-Switching Gateway**: Unified login console allowing instantaneous switching between Store, Admin ERP, Logistics Dispatch, and Field Courier roles.
+- **Zero-Latency State Management**: Centralized React 19 Context (`FarmContext`) with live orders processing, batch mortality calculations, inventory sync, and animated toast feedback.
+
+---
+
+## 🌐 System Architecture & The 4 Portals
+
+```
+                       ┌─────────────────────────────────┐
+                       │   Unified Enterprise Gateway    │
+                       │     (LoginPage / PortalBar)     │
+                       └────────────────┬────────────────┘
+                                        │
+         ┌───────────────────┬──────────┴──────────┬───────────────────┐
+         ▼                   ▼                     ▼                   ▼
+┌─────────────────┐ ┌─────────────────┐   ┌─────────────────┐ ┌─────────────────┐
+│  Customer Store │ │ Farm Admin ERP  │   │  Dispatch Hub   │ │   Driver App    │
+│  - Fresh Cuts   │ │ - Flocks/Batches│   │ - Route Map     │ │ - Mobile View   │
+│  - Cart Drawer  │ │ - Inventory     │   │ - Driver Queue  │ │ - Turn-by-Turn  │
+│  - Live Tracking│ │ - P&L Reports   │   │ - Status Sync   │ │ - POD Delivery  │
+│  - QR Ordering  │ │ - Order Pipeline│   │ - Cold Chain    │ │ - Status Toggle │
+└─────────────────┘ └─────────────────┘   └─────────────────┘ └─────────────────┘
+```
+
+---
+
+### 1. Customer D2C Store & Ordering Hub
+- **Curated Fresh Catalog**: Filter between **Fresh Chicken** (Curry Cut, Boneless Breast, Drumsticks, Country Chicken, Lollipops) and **Ready To Cook** marinated cuts.
+- **Product Details Modal**: Rich nutritional profiles, storage guidelines, cut weights, and farm origin certifications.
+- **Interactive Slide-Out Cart**: Real-time pricing calculations, delivery fees, and order item breakdowns.
+- **Live Order Tracking**: Multi-step visual timeline (*Order Confirmed → Processing & Quality Check → Out for Delivery → Delivered*) accompanied by an interactive Leaflet/OpenStreetMap route view.
+- **QR Code Table / Stall Ordering**: Fast-order modal for farm-gate sales and scan-and-pay kiosks.
+
+### 2. Farm Operations & Management ERP
+- **Executive Dashboard**: Real-time counters for live flock counts, pending customer orders, today's gross revenue, and pending supplier invoices.
+- **Flock & Batch Tracker**: Detailed monitoring of chicken sheds, mortality rates, feed-conversion metrics, vaccination dates, and harvest projections.
+- **Product Catalog Manager**: Live inventory adjustments, stock alerts, SKU price updates, and cut specifications.
+- **Purchases & Feed Invoices**: Supplier tracking for grains, veterinary vaccines, packaging crates, and chicks.
+- **Expense & P&L Manager**: Operational overhead, transport logistics, labor charges, and net profit tracking.
+- **Orders & Customer CRM**: Accept, process, package, and assign customer orders directly to couriers.
+
+### 3. Logistics & Dispatch Command Center
+- **Split-Screen Logistics Interface**: Left dispatch queue paired with a full-height interactive OpenStreetMap on the right.
+- **Driver Fleet Status**: Instant visibility into idle, busy, and in-transit delivery couriers.
+- **Cold-Chain Guard**: Verification of transit temperature guidelines (0-4°C) for maximum meat freshness.
+
+### 4. Driver Mobile Delivery App
+- **Mobile-First Courier Layout**: Streamlined for smartphone displays used by field drivers.
+- **Job Queue**: Live orders with customer address, direct phone link shortcut, and item summary.
+- **Step-by-Step Status Progression**: One-tap toggles from *Pick Up at Hub* to *In Transit* and *Completed Delivery*.
+
+---
+
+## 🎨 Design System & Brand Palette
+
+The user interface uses a modern, high-contrast, culinary color palette:
+
+| Element | Color Code | Preview | Usage |
+| :--- | :--- | :--- | :--- |
+| **Brand Crimson** | `#D11243` | ![#D11243](https://via.placeholder.com/15/D11243/000000?text=+) | Primary buttons, active tabs, brand accents |
+| **Crimson Dark** | `#B70E3A` | ![#B70E3A](https://via.placeholder.com/15/B70E3A/000000?text=+) | Button gradients, hover states |
+| **Rose Blush** | `#FFF1F3` | ![#FFF1F3](https://via.placeholder.com/15/FFF1F3/000000?text=+) | Badges, card highlights, soft notifications |
+| **Emerald Fresh** | `#10B981` | ![#10B981](https://via.placeholder.com/15/10B981/000000?text=+) | Biosecurity certifications, online status, discounts |
+| **Charcoal Dark** | `#111827` | ![#111827](https://via.placeholder.com/15/111827/000000?text=+) | Primary typography, dark headers & footers |
+| **Pure White** | `#FFFFFF` | ![#FFFFFF](https://via.placeholder.com/15/FFFFFF/000000?text=+) | Card surfaces, modals, background canvases |
+
+**Typography**:
+- **Headings**: `'Playfair Display', Georgia, serif`
+- **Body & Controls**: `'Inter', system-ui, -apple-system, sans-serif`
+
+---
+
+## 🚀 Quick Start & Installation
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) (Version 18.0 or higher recommended)
+- `npm` or `yarn` / `pnpm`
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/ashilata62/poultry-farm.git
+cd the_village_farm
+```
+
+### 2. Install Dependencies
+```bash
+npm install
+```
+
+### 3. Start Development Server
+```bash
+npm run dev
+```
+Open your browser and navigate to `http://localhost:5173` (or the port displayed in your terminal).
+
+### 4. Build for Production
+```bash
+npm run build
+```
+
+---
+
+## 🔑 Demo Credentials & Role Access
+
+The portal includes demo credentials for instant evaluation. You can switch between roles directly from the top **Portal Bar** or via the **Sign In Gateway** (`LoginPage.jsx`):
+
+| Portal Role | Target Dashboard | Demo Email | Demo Password | Default Mode |
+| :--- | :--- | :--- | :--- | :--- |
+| **Customer** | Store & Fresh Cuts | `customer@thevillagefarm.in` | `farm2026!secure` | Full Catalog, Cart & Checkout |
+| **Admin** | Farm Operations ERP | `admin@thevillagefarm.in` | `farm2026!secure` | Flocks, P&L, Inventory & Staff |
+| **Dispatch** | Logistics & Live Map | `dispatch@thevillagefarm.in` | `farm2026!secure` | Live Fleet & Order Routing |
+| **Driver** | Courier Mobile App | `rajesh.driver@thevillagefarm.in` | `farm2026!secure` | Mobile Deliveries & POD |
+
+---
+
+## 📂 Project Directory Structure
+
+```
+the_village_farm/
+├── public/                     # Static assets (favicons, logos, farm photography)
+│   ├── images/                 # Poultry cuts, farm pastures, packaging assets
+│   └── logo.svg                # Brand vector logo
+├── src/
+│   ├── assets/                 # App assets & illustrations
+│   ├── components/
+│   │   ├── common/             # Reusable widgets (e.g. OpenStreetMap.jsx)
+│   │   ├── customer/           # Store components (CartDrawer, QROrdering, ProductModal)
+│   │   ├── layout/             # Navbar, PortalBar, Footer, AdminSidebar, AdminHeader
+│   │   └── ui/                 # Atomic UI (Modal, StatusBadge, Toast)
+│   ├── context/
+│   │   └── FarmContext.jsx     # Master React Context for orders, state & roles
+│   ├── data/
+│   │   └── initialData.js      # Initial seed data (products, batches, orders, expenses)
+│   ├── pages/
+│   │   ├── admin/              # ERP pages (Dashboard, Inventory, Batches, Reports, etc.)
+│   │   ├── auth/               # Unified login gateway (LoginPage.jsx)
+│   │   ├── customer/           # D2C pages (HomePage, ShopPage, Checkout, OrderTracking)
+│   │   ├── delivery/           # Logistics command hub (DeliveryDashboard.jsx)
+│   │   └── driver/             # Mobile courier interface (DriverPortal.jsx)
+│   ├── App.jsx                 # Main component with role-based routing
+│   ├── index.css               # Design tokens, variables & typography rules
+│   └── main.jsx                # Application root entry point
+├── package.json                # Project dependencies & scripts
+├── vite.config.js              # Vite configuration
+└── README.md                   # Project documentation
+```
+
+---
+
+## 🛠️ Available Scripts
+
+In the project root, you can execute:
+
+- **`npm run dev`**: Starts the local development server with Vite Hot Module Replacement (HMR).
+- **`npm run build`**: Compiles and bundles production-ready assets into the `dist/` directory.
+- **`npm run preview`**: Locally previews the production build.
+- **`npm run lint`**: Runs Oxlint for fast code analysis.
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
+
+---
+
+<div align="center">
+  <sub>Built with ❤️ for <b>The Village Farm</b> — Organic, Free-Range & Pasture-Raised Poultry.</sub>
+</div>

@@ -6,3 +6,463 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  DISPATCH
+  DRIVER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(CUSTOMER)
+  driverId     String?  @unique
+  driver       Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+  id           String      @id
+  name         String
+  category     String
+  subtitle     String?
+  priceText    String?
+  price        Float
+  mrp          Float?
+  discountTag  String?
+  trending     Boolean     @default(false)
+  unit         String
+  weight       String?
+  stock        Int         @default(0)
+  image        String?
+  description  String?     @db.Text
+  origin       String?
+  freshness    String?
+  storage      String?
+  isAvailable  Boolean     @default(true)
+  customisable Boolean     @default(false)
+  tagText      String?
+  rating       Float       @default(5.0)
+  reviewsCount Int         @default(0)
+  isPopular    Boolean     @default(false)
+  orderItems   OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Customer {
+  id            String   @id
+  name          String
+  phone         String   @unique
+  email         String?
+  address       String   @db.Text
+  totalOrders   Int      @default(0)
+  lifetimeSpend Float    @default(0)
+  lastOrderDate String?
+  orders        Order[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Driver {
+  id               String   @id
+  name             String
+  phone            String
+  vehicle          String
+  status           String   @default("Available")
+  activeDeliveries Int      @default(0)
+  completedToday   Int      @default(0)
+  rating           Float    @default(5.0)
+  currentLocation  String   @default("Farm Hub")
+  orders           Order[]
+  user             User?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Order {
+  id                    String          @id
+  customerId            String?
+  customer              Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName          String
+  customerPhone         String
+  deliveryAddress       String          @db.Text
+  landmark              String?
+  instructions          String?         @db.Text
+  deliverySlot          String?
+  cutPreference         String?
+  skinPreference        String?
+  addressType           String?
+  orderDate             DateTime        @default(now())
+  subtotal              Float
+  deliveryFee           Float
+  total                 Float
+  paymentMethod         String
+  paymentStatus         String          @default("Pending")
+  orderStatus           String          @default("pending")
+  assignedDriverId      String?
+  assignedDriver        Driver?         @relation(fields: [assignedDriverId], references: [id], onDelete: SetNull)
+  assignedDriverName    String          @default("Unassigned")
+  assignedDriverPhone   String          @default("")
+  estimatedDeliveryTime String?
+  deliveredAt           String?
+  lat                   Float?
+  lng                   Float?
+  items                 OrderItem[]
+  timeline              OrderTimeline[]
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  price     Float
+  quantity  Int
+}
+
+model OrderTimeline {
+  id        Int      @id @default(autoincrement())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  time      String
+  note      String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model InventoryItem {
+  id           String          @id
+  name         String
+  category     String
+  unit         String
+  available    Float
+  reserved     Float           @default(0)
+  minThreshold Float
+  status       String          @default("Good")
+  movements    StockMovement[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model StockMovement {
+  id              Int           @id @default(autoincrement())
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  previousQty     Float
+  newQty          Float
+  reason          String
+  createdAt       DateTime      @default(now())
+}
+
+model Batch {
+  id               String   @id
+  shed             String
+  breed            String
+  arrivalDate      String
+  initialBirds     Int
+  currentLiveCount Int
+  mortality        Int      @default(0)
+  mortalityRate    String   @default("0.0%")
+  ageDays          Int
+  feedConsumedKg   Float    @default(50)
+  avgWeightKg      Float
+  status           String
+  healthStatus     String   @default("Excellent")
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Purchase {
+  id            String   @id
+  date          String
+  supplier      String
+  item          String
+  category      String
+  quantity      Float
+  unit          String
+  unitCost      Float
+  total         Float
+  paymentStatus String   @default("Paid")
+  createdAt     DateTime @default(now())
+}
+
+model Expense {
+  id        String   @id
+  date      String
+  category  String
+  title     String
+  amount    Float
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+}
+
+model AppSettings {
+  id                    Int      @id @default(1)
+  farmName              String
+  tagline               String?
+  phone                 String
+  whatsapp              String
+  email                 String?
+  farmAddress           String   @db.Text
+  deliveryRadiusKm      Int      @default(25)
+  freeDeliveryThreshold Float    @default(750)
+  deliveryFee           Float    @default(40)
+  taxRatePercent        Float    @default(0)
+  allowCOD              Boolean  @default(true)
+  allowUPI              Boolean  @default(true)
+  allowOnlineGateway    Boolean  @default(true)
+  operatingHours        String?
+  mapCenterLat          Float    @default(12.923)
+  mapCenterLng          Float    @default(77.674)
+  updatedAt             DateTime @updatedAt
+}
+
+model CategoryFeedback {
+  id        Int      @id @default(autoincrement())
+  category  String
+  voted     Boolean  @default(true)
+  contact   String?
+  createdAt DateTime @default(now())
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  DISPATCH
+  DRIVER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(CUSTOMER)
+  driverId     String?  @unique
+  driver       Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+  id           String      @id
+  name         String
+  category     String
+  subtitle     String?
+  priceText    String?
+  price        Float
+  mrp          Float?
+  discountTag  String?
+  trending     Boolean     @default(false)
+  unit         String
+  weight       String?
+  stock        Int         @default(0)
+  image        String?
+  description  String?     @db.Text
+  origin       String?
+  freshness    String?
+  storage      String?
+  isAvailable  Boolean     @default(true)
+  customisable Boolean     @default(false)
+  tagText      String?
+  rating       Float       @default(5.0)
+  reviewsCount Int         @default(0)
+  isPopular    Boolean     @default(false)
+  orderItems   OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Customer {
+  id            String   @id
+  name          String
+  phone         String   @unique
+  email         String?
+  address       String   @db.Text
+  totalOrders   Int      @default(0)
+  lifetimeSpend Float    @default(0)
+  lastOrderDate String?
+  orders        Order[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Driver {
+  id               String   @id
+  name             String
+  phone            String
+  vehicle          String
+  status           String   @default("Available")
+  activeDeliveries Int      @default(0)
+  completedToday   Int      @default(0)
+  rating           Float    @default(5.0)
+  currentLocation  String   @default("Farm Hub")
+  orders           Order[]
+  user             User?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Order {
+  id                    String          @id
+  customerId            String?
+  customer              Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName          String
+  customerPhone         String
+  deliveryAddress       String          @db.Text
+  landmark              String?
+  instructions          String?         @db.Text
+  deliverySlot          String?
+  cutPreference         String?
+  skinPreference        String?
+  addressType           String?
+  orderDate             DateTime        @default(now())
+  subtotal              Float
+  deliveryFee           Float
+  total                 Float
+  paymentMethod         String
+  paymentStatus         String          @default("Pending")
+  orderStatus           String          @default("pending")
+  assignedDriverId      String?
+  assignedDriver        Driver?         @relation(fields: [assignedDriverId], references: [id], onDelete: SetNull)
+  assignedDriverName    String          @default("Unassigned")
+  assignedDriverPhone   String          @default("")
+  estimatedDeliveryTime String?
+  deliveredAt           String?
+  lat                   Float?
+  lng                   Float?
+  items                 OrderItem[]
+  timeline              OrderTimeline[]
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  price     Float
+  quantity  Int
+}
+
+model OrderTimeline {
+  id        Int      @id @default(autoincrement())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  time      String
+  note      String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model InventoryItem {
+  id           String          @id
+  name         String
+  category     String
+  unit         String
+  available    Float
+  reserved     Float           @default(0)
+  minThreshold Float
+  status       String          @default("Good")
+  movements    StockMovement[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model StockMovement {
+  id              Int           @id @default(autoincrement())
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  previousQty     Float
+  newQty          Float
+  reason          String
+  createdAt       DateTime      @default(now())
+}
+
+model Batch {
+  id               String   @id
+  shed             String
+  breed            String
+  arrivalDate      String
+  initialBirds     Int
+  currentLiveCount Int
+  mortality        Int      @default(0)
+  mortalityRate    String   @default("0.0%")
+  ageDays          Int
+  feedConsumedKg   Float    @default(50)
+  avgWeightKg      Float
+  status           String
+  healthStatus     String   @default("Excellent")
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Purchase {
+  id            String   @id
+  date          String
+  supplier      String
+  item          String
+  category      String
+  quantity      Float
+  unit          String
+  unitCost      Float
+  total         Float
+  paymentStatus String   @default("Paid")
+  createdAt     DateTime @default(now())
+}
+
+model Expense {
+  id        String   @id
+  date      String
+  category  String
+  title     String
+  amount    Float
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+}
+
+model AppSettings {
+  id                    Int      @id @default(1)
+  farmName              String
+  tagline               String?
+  phone                 String
+  whatsapp              String
+  email                 String?
+  farmAddress           String   @db.Text
+  deliveryRadiusKm      Int      @default(25)
+  freeDeliveryThreshold Float    @default(750)
+  deliveryFee           Float    @default(40)
+  taxRatePercent        Float    @default(0)
+  allowCOD              Boolean  @default(true)
+  allowUPI              Boolean  @default(true)
+  allowOnlineGateway    Boolean  @default(true)
+  operatingHours        String?
+  mapCenterLat          Float    @default(12.923)
+  mapCenterLng          Float    @default(77.674)
+  updatedAt             DateTime @updatedAt
+}
+
+model CategoryFeedback {
+  id        Int      @id @default(autoincrement())
+  category  String
+  voted     Boolean  @default(true)
+  contact   String?
+  createdAt DateTime @default(now())
+}

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useFarm } from '../../context/FarmContext';
+import { CategoryComingSoon, STORE_CATEGORIES } from '../../components/customer/CategoryComingSoon';
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,10 +30,10 @@ export const ShopPage = () => {
   const [sortBy, setSortBy] = useState('popularity');
   const carouselRef = useRef(null);
 
-  const CATEGORIES = [
-    { id: 'Chicken', name: 'Chicken', image: '/images/categories/cat_chicken.jpg' },
-    { id: 'Ready To Cook', name: 'Ready To Cook', image: '/images/categories/cat_readycook.jpg' }
-  ];
+  const CATEGORIES = STORE_CATEGORIES;
+  const selectedCategoryObj = CATEGORIES.find(
+    (c) => c.id.toLowerCase() === selectedCategory.toLowerCase()
+  );
 
   const scrollCarousel = (direction) => {
     if (carouselRef.current) {
@@ -124,17 +125,18 @@ export const ShopPage = () => {
             ref={carouselRef}
             style={{
               display: 'flex',
-              alignItems: 'center',
+              alignItems: 'flex-start',
               gap: '1.75rem',
               overflowX: 'auto',
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
-              padding: '0.25rem 0.5rem',
+              padding: '0.35rem 0.5rem 0.15rem',
               flex: 1
             }}
           >
             {CATEGORIES.map((cat) => {
               const isSelected = selectedCategory.toLowerCase() === cat.id.toLowerCase();
+              const isProminent = cat.isProminent;
 
               return (
                 <div
@@ -150,36 +152,69 @@ export const ShopPage = () => {
                     paddingBottom: '6px',
                     transition: 'transform 0.15s ease'
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
                 >
                   {/* Round Category Avatar */}
-                  <div
-                    style={{
-                      width: '54px',
-                      height: '54px',
-                      borderRadius: '50%',
-                      overflow: 'hidden',
-                      border: isSelected ? '2.5px solid #D11243' : '1.5px solid #EAEAEA',
-                      boxShadow: isSelected
-                        ? '0 2px 8px rgba(0, 0, 0, 0.08)'
-                        : '0 1px 3px rgba(0, 0, 0, 0.04)',
-                      backgroundColor: '#FFFFFF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
-                    }}
-                  >
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
+                  <div style={{ position: 'relative' }}>
+                    <div
                       style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover'
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '50%',
+                        overflow: 'hidden',
+                        border: isSelected
+                          ? '2.5px solid #D11243'
+                          : isProminent
+                          ? '2px solid #F9A8D4'
+                          : '1.5px solid #EAEAEA',
+                        boxShadow: isSelected
+                          ? '0 2px 10px rgba(209, 18, 67, 0.2)'
+                          : isProminent
+                          ? '0 2px 6px rgba(209, 18, 67, 0.1)'
+                          : '0 1px 3px rgba(0, 0, 0, 0.04)',
+                        backgroundColor: '#FFFFFF',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
                       }}
-                    />
+                    >
+                      <img
+                        src={cat.image}
+                        alt={cat.name}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover'
+                        }}
+                      />
+                    </div>
+
+                    {cat.isComingSoon && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '-4px',
+                          right: '-8px',
+                          fontSize: '0.5625rem',
+                          fontWeight: 700,
+                          color: isSelected ? '#FFFFFF' : '#6B7280',
+                          backgroundColor: isSelected ? '#D11243' : '#F3F4F6',
+                          border: '1px solid #FFFFFF',
+                          padding: '1px 5px',
+                          borderRadius: '999px',
+                          whiteSpace: 'nowrap',
+                          boxShadow: '0 1px 2px rgba(0,0,0,0.08)'
+                        }}
+                      >
+                        Soon
+                      </span>
+                    )}
                   </div>
 
                   {/* Category Title */}
@@ -187,8 +222,8 @@ export const ShopPage = () => {
                     style={{
                       marginTop: '6px',
                       fontSize: '0.8125rem',
-                      fontWeight: isSelected ? 700 : 500,
-                      color: isSelected ? '#D11243' : '#374151',
+                      fontWeight: isSelected || isProminent ? 700 : 600,
+                      color: isSelected ? '#D11243' : '#111827',
                       whiteSpace: 'nowrap',
                       letterSpacing: '-0.01em'
                     }}
@@ -335,7 +370,15 @@ export const ShopPage = () => {
 
       {/* 3. PRODUCT CARDS GRID (Exact 3-Column Client Reference Design) */}
       <div className="container" style={{ paddingBottom: '2.5rem' }}>
-        {filteredProducts.length === 0 ? (
+        {selectedCategoryObj?.isComingSoon ? (
+          <CategoryComingSoon
+            category={selectedCategoryObj.name}
+            onBrowseChicken={() => {
+              setSelectedCategory('Chicken');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : filteredProducts.length === 0 ? (
           <div
             style={{
               backgroundColor: '#FFFFFF',

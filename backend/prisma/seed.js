@@ -11,7 +11,7 @@ import {
   INITIAL_EXPENSES,
   INITIAL_CUSTOMERS,
   FARM_SETTINGS,
-} from "../../src/data/initialData.js";
+} from "../../frontend/src/data/initialData.js";
 
 const hashPassword = (password) => {
   const salt = crypto.randomBytes(16).toString("hex");

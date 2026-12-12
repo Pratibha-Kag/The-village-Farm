@@ -4,7 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Layers, AlertTriangle, Plus, RefreshCw, CheckCircle2, Search } from 'lucide-react';
 
 export const InventoryManager = () => {
-  const { inventory, updateInventoryStock, addInventoryItem } = useFarm();
+  const { inventory, inventoryCategories, updateInventoryStock, addInventoryItem, addInventoryCategory } = useFarm();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -13,6 +13,8 @@ export const InventoryManager = () => {
   const [adjustReason, setAdjustReason] = useState('Morning Harvest Stock-In');
 
   const [isAddItemOpen, setIsAddItemOpen] = useState(false);
+  const [isAddInvCatOpen, setIsAddInvCatOpen] = useState(false);
+  const [newInvCatName, setNewInvCatName] = useState('');
   const [newItem, setNewItem] = useState({
     name: '',
     category: 'Processed Meat',
@@ -21,7 +23,7 @@ export const InventoryManager = () => {
     minThreshold: 15
   });
 
-  const categories = ['All', 'Processed Meat', 'Feed & Nutrition', 'Packaging'];
+  const categories = ['All', ...inventoryCategories];
 
   const filteredInventory = inventory.filter((item) => {
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
@@ -98,37 +100,41 @@ export const InventoryManager = () => {
             />
           </div>
 
-          <div className="pill-scroll-container">
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="form-select"
+            style={{ width: 'auto', minWidth: '175px', flexShrink: 0 }}
+            aria-label="Filter by inventory category"
+          >
             {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                style={{
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.8125rem',
-                  fontWeight: selectedCategory === cat ? 600 : 500,
-                  backgroundColor: selectedCategory === cat ? 'var(--charcoal-deep)' : 'var(--warm-ivory)',
-                  color: selectedCategory === cat ? 'var(--amber-primary)' : 'var(--charcoal)',
-                  border: '1px solid var(--border-beige)',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0
-                }}
-              >
-                {cat}
-              </button>
+              <option key={cat} value={cat}>
+                {cat === 'All' ? 'All Categories' : cat}
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
-        <button
-          onClick={() => setIsAddItemOpen(true)}
-          className="btn btn-primary"
-          style={{ gap: '0.35rem' }}
-        >
-          <Plus size={16} />
-          <span>New Stock SKU</span>
-        </button>
+        <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setIsAddInvCatOpen(true)}
+            className="btn btn-secondary"
+            style={{ gap: '0.35rem' }}
+          >
+            <Plus size={16} />
+            <span>Add Category</span>
+          </button>
+
+          <button
+            onClick={() => setIsAddItemOpen(true)}
+            className="btn btn-primary"
+            style={{ gap: '0.35rem' }}
+          >
+            <Plus size={16} />
+            <span>New Stock SKU</span>
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -283,9 +289,9 @@ export const InventoryManager = () => {
                   onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
                   className="form-select"
                 >
-                  <option value="Processed Meat">Processed Meat</option>
-                  <option value="Feed & Nutrition">Feed & Nutrition</option>
-                  <option value="Packaging">Packaging</option>
+                  {inventoryCategories.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
                 </select>
               </div>
 
@@ -338,6 +344,53 @@ export const InventoryManager = () => {
               </button>
               <button type="submit" className="btn btn-primary btn-sm">
                 Add Item
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Add Inventory Category Modal */}
+      {isAddInvCatOpen && (
+        <Modal
+          isOpen={isAddInvCatOpen}
+          onClose={() => setIsAddInvCatOpen(false)}
+          title="Add Inventory Category"
+          maxWidth="420px"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const created = addInventoryCategory(newInvCatName);
+              if (created) {
+                setNewItem((prev) => ({ ...prev, category: created }));
+                setNewInvCatName('');
+                setIsAddInvCatOpen(false);
+              }
+            }}
+          >
+            <div className="form-group">
+              <label className="form-label">Category Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Cold Storage Supplies"
+                className="form-input"
+                value={newInvCatName}
+                onChange={(e) => setNewInvCatName(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setIsAddInvCatOpen(false)}
+                className="btn btn-secondary btn-sm"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary btn-sm">
+                Add Category
               </button>
             </div>
           </form>

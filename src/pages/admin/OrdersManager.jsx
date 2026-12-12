@@ -252,22 +252,26 @@ export const OrdersManager = () => {
                     )}
                   </td>
                   <td>
-                    <div style={{ display: 'flex', gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                       <button
+                        type="button"
                         onClick={() => setSelectedOrder(order)}
                         className="btn btn-secondary btn-sm"
-                        style={{ padding: '4px 8px' }}
+                        style={{ width: '32px', height: '32px', padding: 0, flexShrink: 0 }}
                         title="View Full Order Details"
+                        aria-label="View Full Order Details"
                       >
-                        <Eye size={14} />
+                        <Eye size={16} style={{ flexShrink: 0 }} />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handlePrintSlip(order)}
-                        className="btn btn-ghost btn-sm"
-                        style={{ padding: '4px 8px' }}
+                        className="btn btn-secondary btn-sm"
+                        style={{ width: '32px', height: '32px', padding: 0, flexShrink: 0 }}
                         title="Print Dispatch Slip"
+                        aria-label="Print Dispatch Slip"
                       >
-                        <Printer size={14} />
+                        <Printer size={16} style={{ flexShrink: 0 }} />
                       </button>
                     </div>
                   </td>
@@ -415,11 +419,11 @@ export const OrdersManager = () => {
                       }
                     }}
                     className="form-select"
-                    style={{ fontSize: '0.8125rem', padding: '4px 8px' }}
+                    style={{ fontSize: '0.8125rem', padding: '4px 8px', width: '100%', maxWidth: '100%' }}
                   >
                     <option value="" disabled>Select Driver</option>
                     {drivers.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name} ({d.vehicle})</option>
+                      <option key={d.id} value={d.id}>{d.name} ({d.status})</option>
                     ))}
                   </select>
                 </div>

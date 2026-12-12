@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useFarm } from '../../context/FarmContext';
-import { CategoryComingSoon, STORE_CATEGORIES } from '../../components/customer/CategoryComingSoon';
+import { CategoryComingSoon } from '../../components/customer/CategoryComingSoon';
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,6 +15,7 @@ import {
 export const ShopPage = () => {
   const {
     products,
+    categories,
     addToCart,
     setSelectedProductModal,
     showToast,
@@ -30,7 +31,11 @@ export const ShopPage = () => {
   const [sortBy, setSortBy] = useState('popularity');
   const carouselRef = useRef(null);
 
-  const CATEGORIES = STORE_CATEGORIES;
+  const CATEGORIES = categories.filter(
+    (cat) =>
+      cat.isComingSoon ||
+      products.some((p) => p.category.toLowerCase() === cat.id.toLowerCase())
+  );
   const selectedCategoryObj = CATEGORIES.find(
     (c) => c.id.toLowerCase() === selectedCategory.toLowerCase()
   );

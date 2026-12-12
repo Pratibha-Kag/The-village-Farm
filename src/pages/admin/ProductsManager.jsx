@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { Modal } from '../../components/ui/Modal';
-import { Plus, Edit, Trash2, CheckCircle2, XCircle, Search, Star, Package } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, CheckCircle2, XCircle, Search, Star, Package } from 'lucide-react';
 
 export const ProductsManager = () => {
-  const { products, addProduct, updateProduct, toggleProductActive } = useFarm();
+  const { products, categories, addProduct, updateProduct, deleteProduct, toggleProductActive, addCategory } = useFarm();
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [viewingProduct, setViewingProduct] = useState(null);
+  const [isAddCatOpen, setIsAddCatOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
-    category: 'Curry Cuts',
+    category: 'Chicken',
     price: 300,
     unit: 'per 1kg pack',
     weight: '1.0 kg',
@@ -22,11 +26,15 @@ export const ProductsManager = () => {
     storage: 'Keep chilled at 0-4°C.'
   });
 
-  const filteredProducts = products.filter(
-    (p) =>
+  const filteredProducts = products.filter((p) => {
+    const matchesCategory =
+      selectedCategory === 'All' ||
+      p.category.toLowerCase() === selectedCategory.toLowerCase();
+    const matchesSearch =
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+      p.category.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
 
   const handleSaveProduct = (e) => {
     e.preventDefault();
@@ -47,7 +55,7 @@ export const ProductsManager = () => {
     }
     setFormData({
       name: '',
-      category: 'Curry Cuts',
+      category: 'Chicken',
       price: 300,
       unit: 'per 1kg pack',
       weight: '1.0 kg',
@@ -79,32 +87,61 @@ export const ProductsManager = () => {
     <div className="admin-page-container">
       {/* Top Bar */}
       <div className="admin-action-header">
-        <div style={{ position: 'relative', flex: 1, minWidth: '220px', width: '100%' }}>
-          <Search
-            size={18}
-            style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-text)' }}
-          />
-          <input
-            type="text"
-            placeholder="Search products & cuts..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="form-input"
-            style={{ paddingLeft: '2.5rem' }}
-          />
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', flex: 1, width: '100%' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: '220px', width: '100%' }}>
+            <Search
+              size={18}
+              style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-text)' }}
+            />
+            <input
+              type="text"
+              placeholder="Search products & cuts..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="form-input"
+              style={{ paddingLeft: '2.5rem' }}
+            />
+          </div>
+
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="form-select"
+            style={{ width: 'auto', minWidth: '175px', flexShrink: 0 }}
+            aria-label="Filter by product category"
+          >
+            <option value="All">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <button
-          onClick={() => {
-            setEditingProduct(null);
-            setIsAddModalOpen(true);
-          }}
-          className="btn btn-primary"
-          style={{ gap: '0.35rem' }}
-        >
-          <Plus size={16} />
-          <span>Add New Product Cut</span>
-        </button>
+        <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setIsAddCatOpen(true)}
+            className="btn btn-secondary"
+            style={{ gap: '0.35rem' }}
+          >
+            <Plus size={16} />
+            <span>Add Category</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setEditingProduct(null);
+              setIsAddModalOpen(true);
+            }}
+            className="btn btn-primary"
+            style={{ gap: '0.35rem' }}
+          >
+            <Plus size={16} />
+            <span>Add New Product Cut</span>
+          </button>
+        </div>
       </div>
 
       {/* Products Table */}
@@ -174,20 +211,88 @@ export const ProductsManager = () => {
                   </button>
                 </td>
                 <td>
-                  <button
-                    onClick={() => openEditModal(p)}
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '4px 8px', gap: '0.25rem' }}
-                  >
-                    <Edit size={14} />
-                    <span>Edit</span>
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setViewingProduct(p)}
+                      className="btn btn-secondary btn-sm"
+                      style={{ padding: '5px 7px' }}
+                      title="View Product"
+                      aria-label="View Product"
+                    >
+                      <Eye size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(p)}
+                      className="btn btn-secondary btn-sm"
+                      style={{ padding: '5px 7px' }}
+                      title="Edit Product"
+                      aria-label="Edit Product"
+                    >
+                      <Edit size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Delete "${p.name}"?`)) {
+                          deleteProduct(p.id);
+                        }
+                      }}
+                      className="btn btn-secondary btn-sm"
+                      style={{ padding: '5px 7px', color: 'var(--error-red)' }}
+                      title="Delete Product"
+                      aria-label="Delete Product"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* View Product Modal */}
+      {viewingProduct && (
+        <Modal
+          isOpen={!!viewingProduct}
+          onClose={() => setViewingProduct(null)}
+          title={viewingProduct.name}
+          maxWidth="480px"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-beige)', paddingBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--muted-text)' }}>Category</span>
+              <strong>{viewingProduct.category}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-beige)', paddingBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--muted-text)' }}>Price / Unit</span>
+              <strong>₹{viewingProduct.price} ({viewingProduct.unit})</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-beige)', paddingBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--muted-text)' }}>Stock</span>
+              <strong>{viewingProduct.stock} units</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border-beige)', paddingBottom: '0.5rem' }}>
+              <span style={{ color: 'var(--muted-text)' }}>Status</span>
+              <strong>{viewingProduct.isAvailable ? 'Active' : 'Deactivated'}</strong>
+            </div>
+            {viewingProduct.description && (
+              <div>
+                <div style={{ color: 'var(--muted-text)', marginBottom: '0.25rem' }}>Description</div>
+                <p style={{ margin: 0, color: 'var(--charcoal)', lineHeight: 1.5 }}>{viewingProduct.description}</p>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.75rem' }}>
+              <button type="button" onClick={() => setViewingProduct(null)} className="btn btn-secondary btn-sm">
+                Close
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {/* Add / Edit Product Modal */}
       {(isAddModalOpen || editingProduct) && (
@@ -221,10 +326,11 @@ export const ProductsManager = () => {
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   className="form-select"
                 >
-                  <option value="Country/Desi Chicken">Country/Desi Chicken</option>
-                  <option value="Curry Cuts">Curry Cuts</option>
-                  <option value="Boneless & Fillets">Boneless & Fillets</option>
-                  <option value="Specialty Poultry">Specialty Poultry</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}{cat.isComingSoon ? ' (Coming Soon)' : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -291,6 +397,53 @@ export const ProductsManager = () => {
               </button>
               <button type="submit" className="btn btn-primary btn-sm">
                 Save Product
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Add Category Modal */}
+      {isAddCatOpen && (
+        <Modal
+          isOpen={isAddCatOpen}
+          onClose={() => setIsAddCatOpen(false)}
+          title="Add Store Category"
+          maxWidth="420px"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const created = addCategory({ name: newCategoryName, isComingSoon: false });
+              if (created) {
+                setFormData((prev) => ({ ...prev, category: created.id }));
+                setNewCategoryName('');
+                setIsAddCatOpen(false);
+              }
+            }}
+          >
+            <div className="form-group">
+              <label className="form-label">Category Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Duck & Quail"
+                className="form-input"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setIsAddCatOpen(false)}
+                className="btn btn-secondary btn-sm"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary btn-sm">
+                Add Category
               </button>
             </div>
           </form>

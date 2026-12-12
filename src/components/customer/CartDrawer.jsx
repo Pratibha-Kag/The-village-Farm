@@ -186,7 +186,7 @@ export const CartDrawer = () => {
                           {prod.name}
                         </div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--muted-text)', marginTop: '2px' }}>
-                          {prod.unit}
+                          {prod.weight ? `${prod.weight} • ${prod.unit}` : prod.unit}
                         </div>
                       </div>
 

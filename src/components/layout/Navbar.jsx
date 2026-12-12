@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
-import { ShoppingBag, Search, Menu, X, PhoneCall, QrCode, LogIn } from 'lucide-react';
+import { ShoppingBag, Search, Menu, X, PhoneCall, QrCode, LogIn, LogOut } from 'lucide-react';
 
 export const Navbar = () => {
   const {
@@ -11,7 +11,9 @@ export const Navbar = () => {
     cartItemsCount,
     setIsCartDrawerOpen,
     setIsQrModalOpen,
-    settings
+    settings,
+    authUser,
+    logout
   } = useFarm();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -170,23 +172,42 @@ export const Navbar = () => {
             <span style={{ fontSize: '0.8125rem' }}>QR Order</span>
           </button>
 
-          {/* Sign In to Dashboards Button - Visible on Desktop, in Mobile Menu on Phone */}
-          <button
-            onClick={() => handleNavClick('login')}
-            className={`btn btn-sm ${customerView === 'login' ? 'btn-primary' : 'btn-secondary'} customer-nav-desktop hide-on-mobile`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontWeight: 600,
-              fontSize: '0.8125rem',
-              padding: '0.5rem 0.85rem'
-            }}
-            title="Sign In to Operational Dashboards"
-          >
-            <LogIn size={15} />
-            <span>Sign In</span>
-          </button>
+          {/* Sign In / Sign Out Button - Visible on Desktop, in Mobile Menu on Phone */}
+          {authUser?.role === 'customer' ? (
+            <button
+              onClick={logout}
+              className="btn btn-sm btn-secondary customer-nav-desktop hide-on-mobile"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontWeight: 600,
+                fontSize: '0.8125rem',
+                padding: '0.5rem 0.85rem'
+              }}
+              title="Sign Out"
+            >
+              <LogOut size={15} />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => handleNavClick('login')}
+              className={`btn btn-sm ${customerView === 'login' ? 'btn-primary' : 'btn-secondary'} customer-nav-desktop hide-on-mobile`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontWeight: 600,
+                fontSize: '0.8125rem',
+                padding: '0.5rem 0.85rem'
+              }}
+              title="Sign In to Operational Dashboards"
+            >
+              <LogIn size={15} />
+              <span>Sign In</span>
+            </button>
+          )}
 
           {/* Cart Trigger */}
           <button
@@ -336,14 +357,28 @@ export const Navbar = () => {
             {customerView === 'contact' && <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--amber-primary)' }} />}
           </button>
           
-          <button
-            onClick={() => handleNavClick('login')}
-            className={`btn ${customerView === 'login' ? 'btn-primary' : 'btn-secondary'} btn-block`}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginTop: '0.25rem' }}
-          >
-            <LogIn size={18} />
-            <span>Sign In to Dashboards</span>
-          </button>
+          {authUser?.role === 'customer' ? (
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                logout();
+              }}
+              className="btn btn-secondary btn-block"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginTop: '0.25rem' }}
+            >
+              <LogOut size={18} />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => handleNavClick('login')}
+              className={`btn ${customerView === 'login' ? 'btn-primary' : 'btn-secondary'} btn-block`}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginTop: '0.25rem' }}
+            >
+              <LogIn size={18} />
+              <span>Sign In to Dashboards</span>
+            </button>
+          )}
 
           <button
             onClick={() => {

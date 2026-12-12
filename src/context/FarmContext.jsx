@@ -10,12 +10,16 @@ import {
   INITIAL_CUSTOMERS,
   FARM_SETTINGS
 } from '../data/initialData';
+import { STORE_CATEGORIES } from '../components/customer/CategoryComingSoon';
 
 const FarmContext = createContext();
 
 const STORAGE_KEYS = {
   ORDERS: 'tvf_orders',
   PRODUCTS: 'tvf_products',
+  CATEGORIES: 'tvf_categories',
+  INVENTORY_CATEGORIES: 'tvf_inventory_categories',
+  AUTH_USER: 'tvf_auth_user',
   BATCHES: 'tvf_batches',
   INVENTORY: 'tvf_inventory',
   PURCHASES: 'tvf_purchases',
@@ -130,6 +134,7 @@ export const FarmProvider = ({ children }) => {
   const [activeDriverId, setActiveDriverId] = useState('drv-1');
   const [trackingOrderId, setTrackingOrderId] = useState('TVF-84920');
   const [driverSource, setDriverSource] = useState('login'); // 'login' | 'admin'
+  const [authUser, setAuthUser] = useState(() => getStorageItem(STORAGE_KEYS.AUTH_USER, null));
 
   // Synchronize routes with browser URL for landing page, login page, store views, and dashboard menus
   useEffect(() => {
@@ -227,9 +232,9 @@ export const FarmProvider = ({ children }) => {
   const [products, setProducts] = useState(() => {
     const stored = getStorageItem(STORAGE_KEYS.PRODUCTS, null);
     if (
-      !stored ||
-      stored.length !== INITIAL_PRODUCTS.length ||
-      stored.some((p) => p.stock === 0 || p.category === 'Biryani' || p.category === 'Snacks')
+      !Array.isArray(stored) ||
+      stored.length === 0 ||
+      stored.some((p) => p.category === 'Biryani' || p.category === 'Snacks')
     ) {
       setStorageItem(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
       return INITIAL_PRODUCTS;
@@ -242,6 +247,16 @@ export const FarmProvider = ({ children }) => {
   const [expenses, setExpenses] = useState(() => getStorageItem(STORAGE_KEYS.EXPENSES, INITIAL_EXPENSES));
   const [drivers, setDrivers] = useState(() => getStorageItem(STORAGE_KEYS.DRIVERS, INITIAL_DRIVERS));
   const [customers, setCustomers] = useState(() => getStorageItem(STORAGE_KEYS.CUSTOMERS, INITIAL_CUSTOMERS));
+  const [categories, setCategories] = useState(() => {
+    const stored = getStorageItem(STORAGE_KEYS.CATEGORIES, null);
+    return Array.isArray(stored) && stored.length > 0 ? stored : STORE_CATEGORIES;
+  });
+  const [inventoryCategories, setInventoryCategories] = useState(() => {
+    const stored = getStorageItem(STORAGE_KEYS.INVENTORY_CATEGORIES, null);
+    return Array.isArray(stored) && stored.length > 0
+      ? stored
+      : ['Processed Meat', 'Feed & Nutrition', 'Packaging'];
+  });
   const [settings, setSettings] = useState(() => getStorageItem(STORAGE_KEYS.SETTINGS, FARM_SETTINGS));
   const [cart, setCart] = useState(() => getStorageItem(STORAGE_KEYS.CART, [
     { product: INITIAL_PRODUCTS[0], quantity: 1 }
@@ -262,7 +277,10 @@ export const FarmProvider = ({ children }) => {
   useEffect(() => { setStorageItem(STORAGE_KEYS.EXPENSES, expenses); }, [expenses]);
   useEffect(() => { setStorageItem(STORAGE_KEYS.DRIVERS, drivers); }, [drivers]);
   useEffect(() => { setStorageItem(STORAGE_KEYS.CUSTOMERS, customers); }, [customers]);
+  useEffect(() => { setStorageItem(STORAGE_KEYS.CATEGORIES, categories); }, [categories]);
+  useEffect(() => { setStorageItem(STORAGE_KEYS.INVENTORY_CATEGORIES, inventoryCategories); }, [inventoryCategories]);
   useEffect(() => { setStorageItem(STORAGE_KEYS.SETTINGS, settings); }, [settings]);
+  useEffect(() => { setStorageItem(STORAGE_KEYS.AUTH_USER, authUser); }, [authUser]);
   useEffect(() => { setStorageItem(STORAGE_KEYS.CART, cart); }, [cart]);
 
   // Toast System
@@ -553,6 +571,11 @@ export const FarmProvider = ({ children }) => {
     showToast('Product updated successfully', 'success');
   };
 
+  const deleteProduct = (id) => {
+    setProducts((prev) => prev.filter((p) => p.id !== id));
+    showToast('Product deleted', 'warning');
+  };
+
   const toggleProductActive = (id) => {
     setProducts((prev) =>
       prev.map((p) => {
@@ -656,6 +679,47 @@ export const FarmProvider = ({ children }) => {
     showToast('Farm settings saved successfully', 'success');
   };
 
+  const logout = () => {
+    setAuthUser(null);
+    setCurrentRole('login');
+    setCustomerView('login');
+    showToast('Signed out successfully', 'success');
+  };
+
+  // Dynamic Category Management
+  const addCategory = ({ name, image = '/images/categories/cat_chicken.jpg', isComingSoon = false }) => {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) return null;
+    const exists = categories.some((c) => c.id.toLowerCase() === cleanName.toLowerCase());
+    if (exists) {
+      showToast(`Category "${cleanName}" already exists`, 'warning');
+      return null;
+    }
+    const newCat = {
+      id: cleanName,
+      name: cleanName,
+      image: image || '/images/categories/cat_chicken.jpg',
+      isProminent: !isComingSoon,
+      isComingSoon: Boolean(isComingSoon)
+    };
+    setCategories((prev) => [...prev, newCat]);
+    showToast(`Category "${cleanName}" added`, 'success');
+    return newCat;
+  };
+
+  const addInventoryCategory = (name) => {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) return null;
+    const exists = inventoryCategories.some((c) => c.toLowerCase() === cleanName.toLowerCase());
+    if (exists) {
+      showToast(`Inventory category "${cleanName}" already exists`, 'warning');
+      return null;
+    }
+    setInventoryCategories((prev) => [...prev, cleanName]);
+    showToast(`Inventory category "${cleanName}" added`, 'success');
+    return cleanName;
+  };
+
   // Reset to initial demo state
   const resetToDemoData = () => {
     localStorage.removeItem(STORAGE_KEYS.ORDERS);
@@ -666,6 +730,8 @@ export const FarmProvider = ({ children }) => {
     localStorage.removeItem(STORAGE_KEYS.EXPENSES);
     localStorage.removeItem(STORAGE_KEYS.DRIVERS);
     localStorage.removeItem(STORAGE_KEYS.CUSTOMERS);
+    localStorage.removeItem(STORAGE_KEYS.CATEGORIES);
+    localStorage.removeItem(STORAGE_KEYS.INVENTORY_CATEGORIES);
     localStorage.removeItem(STORAGE_KEYS.SETTINGS);
     localStorage.removeItem(STORAGE_KEYS.CART);
 
@@ -677,6 +743,8 @@ export const FarmProvider = ({ children }) => {
     setExpenses(INITIAL_EXPENSES);
     setDrivers(INITIAL_DRIVERS);
     setCustomers(INITIAL_CUSTOMERS);
+    setCategories(STORE_CATEGORIES);
+    setInventoryCategories(['Processed Meat', 'Feed & Nutrition', 'Packaging']);
     setSettings(FARM_SETTINGS);
     setCart([{ product: INITIAL_PRODUCTS[0], quantity: 1 }]);
     setTrackingOrderId('TVF-84920');
@@ -700,6 +768,9 @@ export const FarmProvider = ({ children }) => {
         setTrackingOrderId,
         driverSource,
         setDriverSource,
+        authUser,
+        setAuthUser,
+        logout,
 
         // Data Models
         orders,
@@ -710,6 +781,8 @@ export const FarmProvider = ({ children }) => {
         expenses,
         drivers,
         customers,
+        categories,
+        inventoryCategories,
         settings,
 
         // Cart
@@ -730,6 +803,7 @@ export const FarmProvider = ({ children }) => {
         driverUpdateDelivery,
         addProduct,
         updateProduct,
+        deleteProduct,
         toggleProductActive,
         addBatch,
         updateBatch,
@@ -738,6 +812,8 @@ export const FarmProvider = ({ children }) => {
         addPurchase,
         addExpense,
         addDriver,
+        addCategory,
+        addInventoryCategory,
         updateSettings,
         resetToDemoData,
 

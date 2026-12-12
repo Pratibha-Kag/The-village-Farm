@@ -28,7 +28,8 @@ export const LoginPage = () => {
     setAdminModule,
     orders,
     showToast,
-    setDriverSource
+    setDriverSource,
+    setAuthUser
   } = useFarm();
 
   const [selectedRole, setSelectedRole] = useState('admin');
@@ -44,8 +45,8 @@ export const LoginPage = () => {
   const rolePortals = [
     {
       id: 'customer',
-      title: 'Customer Store',
-      shortTitle: 'Store',
+      title: 'Customer',
+      shortTitle: 'Customer',
       roleBadge: 'Public Store',
       badgeColor: 'badge-green',
       icon: Store,
@@ -53,7 +54,7 @@ export const LoginPage = () => {
       email: 'customer@thevillagefarm.in',
       action: () => {
         setCurrentRole('customer');
-        setCustomerView('home');
+        setCustomerView('shop');
         if (showToast) showToast('Welcome to The Village Farm Customer Store!');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -70,7 +71,7 @@ export const LoginPage = () => {
       extraBadge: pendingOrdersCount > 0 ? `${pendingOrdersCount} Pending` : null,
       action: () => {
         setCurrentRole('admin');
-        setCustomerView('home');
+        setCustomerView('shop');
         setAdminModule('dashboard');
         if (showToast) showToast('Logged in as Farm Administrator');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -126,6 +127,13 @@ export const LoginPage = () => {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (currentPortal) {
+      if (setAuthUser) {
+        setAuthUser({
+          email: email || currentPortal.email,
+          role: currentPortal.id,
+          name: currentPortal.title
+        });
+      }
       currentPortal.action();
     }
   };

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export const OrderTrackingPage = () => {
-  const { orders, trackingOrderId, setTrackingOrderId, settings, showToast, updateOrderStatus } = useFarm();
+  const { orders, trackingOrderId, setTrackingOrderId, trackOrderByQuery, settings, showToast, updateOrderStatus } = useFarm();
   const [searchInput, setSearchInput] = useState(trackingOrderId || '');
   const [isSearching, setIsSearching] = useState(false);
   const [justRefreshed, setJustRefreshed] = useState(false);
@@ -25,7 +25,7 @@ export const OrderTrackingPage = () => {
     (o) => o.id.toLowerCase() === (trackingOrderId || '').toLowerCase()
   ) || orders[0];
 
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     e.preventDefault();
     const query = searchInput.trim().replace(/^#/, '').toLowerCase();
     if (!query) {
@@ -34,30 +34,31 @@ export const OrderTrackingPage = () => {
     }
 
     setIsSearching(true);
-    setTimeout(() => {
-      setIsSearching(false);
-      const found = orders.find(
+    let found = await trackOrderByQuery(query);
+    if (!found) {
+      found = orders.find(
         (o) =>
           o.id.toLowerCase() === query ||
           o.id.toLowerCase().replace(/[^a-z0-9]/g, '') === query.replace(/[^a-z0-9]/g, '') ||
           (o.customerPhone && o.customerPhone.replace(/[^0-9]/g, '').includes(query))
       );
+    }
+    setIsSearching(false);
 
-      if (found) {
-        setTrackingOrderId(found.id);
-        setJustRefreshed(true);
-        setTimeout(() => setJustRefreshed(false), 1500);
-        if (showToast) {
-          showToast(`Live status refreshed for Order #${found.id}!`, 'success');
-        }
-        const el = document.getElementById('tracking-card');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } else {
-        if (showToast) {
-          showToast(`Order "${searchInput}" not found. Try TVF-74939 or check your phone number.`, 'error');
-        }
+    if (found) {
+      setTrackingOrderId(found.id);
+      setJustRefreshed(true);
+      setTimeout(() => setJustRefreshed(false), 1500);
+      if (showToast) {
+        showToast(`Live status refreshed for Order #${found.id}!`, 'success');
       }
-    }, 300);
+      const el = document.getElementById('tracking-card');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      if (showToast) {
+        showToast(`Order "${searchInput}" not found. Try TVF-84920 or check your phone number.`, 'error');
+      }
+    }
   };
 
   const steps = [

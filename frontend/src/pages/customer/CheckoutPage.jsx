@@ -119,7 +119,7 @@ export const CheckoutPage = () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
 
-    const order = placeOrder({
+    const order = await placeOrder({
       ...formData,
       phone: `+91 ${formData.phone.replace(/[^0-9]/g, '')}`
     });

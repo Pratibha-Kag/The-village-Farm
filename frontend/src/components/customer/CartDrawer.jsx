@@ -41,6 +41,7 @@ export const CartDrawer = () => {
         justifyContent: 'flex-end',
         animation: 'fadeIn 200ms ease-out'
       }}
+      className="cart-drawer-overlay"
       onClick={() => setIsCartDrawerOpen(false)}
       role="dialog"
       aria-modal="true"
@@ -56,6 +57,7 @@ export const CartDrawer = () => {
           boxShadow: 'var(--shadow-xl)',
           animation: 'slideInRight 250ms cubic-bezier(0.16, 1, 0.3, 1)'
         }}
+        className="cart-drawer-panel"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

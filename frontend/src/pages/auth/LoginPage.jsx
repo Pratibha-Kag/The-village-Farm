@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
+import { API_BASE_URL, setAuthToken } from '../../utils/api';
 import {
   Store,
   LayoutDashboard,
@@ -37,6 +38,7 @@ export const LoginPage = () => {
   const [password, setPassword] = useState('farm2026!secure');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const pendingOrdersCount = orders ? orders.filter((o) => o.orderStatus === 'pending').length : 0;
   const inTransitCount = orders ? orders.filter((o) => o.orderStatus === 'in_transit').length : 0;
@@ -124,17 +126,56 @@ export const LoginPage = () => {
     }
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (currentPortal) {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        if (showToast) {
+          showToast(data.message || 'Invalid email or password', 'error');
+        }
+        return;
+      }
+
+      setAuthToken(data.token);
+
+      const normalizedRole =
+        data.user.role === 'DISPATCH' ? 'delivery' : data.user.role.toLowerCase();
+
       if (setAuthUser) {
         setAuthUser({
-          email: email || currentPortal.email,
-          role: currentPortal.id,
-          name: currentPortal.title
+          id: data.user.id,
+          email: data.user.email,
+          role: normalizedRole,
+          name: data.user.name,
+          driverId: data.user.driverId
         });
       }
-      currentPortal.action();
+
+      const targetPortal =
+        rolePortals.find((p) => p.id === normalizedRole) || currentPortal;
+      if (targetPortal) {
+        targetPortal.action();
+      }
+    } catch {
+      if (showToast) {
+        showToast('Unable to reach backend server. Make sure backend is running.', 'error');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1022,6 +1063,7 @@ export const LoginPage = () => {
               {/* Primary Sign In Button */}
               <button
                 type="submit"
+                disabled={isSubmitting}
                 style={{
                   height: '44px',
                   fontSize: '0.9375rem',

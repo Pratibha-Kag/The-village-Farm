@@ -11,6 +11,7 @@ import {
   FARM_SETTINGS
 } from '../data/initialData';
 import { STORE_CATEGORIES } from '../components/customer/CategoryComingSoon';
+import { API_BASE_URL, apiRequest, clearAuthToken, getAuthToken } from '../utils/api';
 
 const FarmContext = createContext();
 
@@ -352,113 +353,209 @@ export const FarmProvider = ({ children }) => {
   const cartTotal = cartSubtotal + cartDeliveryFee;
   const cartItemsCount = cart.reduce((count, item) => count + item.quantity, 0);
 
-  // Place Order Action
-  const placeOrder = (customerDetails) => {
+  // Hydrate Customer Store products & settings from backend API on mount
+  useEffect(() => {
+    let isMounted = true;
+    const loadStorefront = async () => {
+      try {
+        const [prodRes, setRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/store/products`),
+          fetch(`${API_BASE_URL}/store/settings`)
+        ]);
+        if (prodRes.ok) {
+          const prodData = await prodRes.json();
+          if (isMounted && prodData.success && Array.isArray(prodData.products)) {
+            setProducts(prodData.products);
+          }
+        }
+        if (setRes.ok) {
+          const setData = await setRes.json();
+          if (isMounted && setData.success && setData.settings) {
+            setSettings(setData.settings);
+          }
+        }
+      } catch {
+        // Fallback silently to localStorage/initialData if backend is offline
+      }
+    };
+    loadStorefront();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Place Order Action (Backend API)
+  const placeOrder = async (customerDetails) => {
     if (cart.length === 0) {
       showToast('Your cart is empty!', 'error');
       return null;
     }
 
-    const orderNumber = `TVF-${Math.floor(10000 + Math.random() * 90000)}`;
-    const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const orderItems = cart.map((item) => {
+    const orderItemsPayload = cart.map((item) => {
       const prod = item.product || item;
       return {
         productId: prod.id,
-        name: prod.name,
-        price: prod.price,
         quantity: item.quantity
       };
     });
 
-    const newOrder = {
-      id: orderNumber,
-      customerName: customerDetails.name,
-      customerPhone: customerDetails.phone,
-      deliveryAddress: customerDetails.address,
-      landmark: customerDetails.landmark || '',
-      instructions: customerDetails.instructions || 'Standard farm delivery',
-      deliverySlot: customerDetails.deliverySlot || 'Morning Batch (7:00 AM – 10:00 AM)',
-      cutPreference: customerDetails.cutPreference || 'Normal Curry Cut',
-      skinPreference: customerDetails.skinPreference || 'Skinless',
-      addressType: customerDetails.addressType || 'Home',
-      orderDate: new Date().toISOString(),
-      items: orderItems,
-      subtotal: cartSubtotal,
-      deliveryFee: cartDeliveryFee,
-      total: cartTotal,
-      paymentMethod: customerDetails.paymentMethod || 'Cash On Delivery',
-      paymentStatus: customerDetails.paymentMethod === 'Verified Online Gateway' ? 'Paid' : 'Pending',
-      orderStatus: 'pending',
-      assignedDriverId: null,
-      assignedDriverName: 'Unassigned',
-      assignedDriverPhone: '',
-      estimatedDeliveryTime: '60-90 mins',
-      timeline: [
-        {
-          status: 'Placed',
-          time: currentTime,
-          note: `Order received via website (${customerDetails.paymentMethod})`
-        }
-      ],
-      coordinates: {
-        lat: 12.92 + (Math.random() - 0.5) * 0.05,
-        lng: 77.67 + (Math.random() - 0.5) * 0.05
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...customerDetails,
+          items: orderItemsPayload
+        })
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success || !data.order) {
+        showToast(data.message || 'Unable to place order', 'error');
+        return null;
       }
-    };
 
-    // Deduct stock from products
-    setProducts((prev) =>
-      prev.map((prod) => {
-        const cartItem = cart.find((ci) => (ci.product?.id || ci.id) === prod.id);
-        if (cartItem) {
-          const newStock = Math.max(0, prod.stock - cartItem.quantity);
-          return { ...prod, stock: newStock, isAvailable: newStock > 0 };
-        }
-        return prod;
-      })
-    );
+      const createdOrder = data.order;
 
-    // Update customer history or record new customer
-    setCustomers((prev) => {
-      const existing = prev.find((c) => c.phone === customerDetails.phone);
-      if (existing) {
-        return prev.map((c) =>
-          c.phone === customerDetails.phone
-            ? {
-                ...c,
-                totalOrders: c.totalOrders + 1,
-                lifetimeSpend: c.lifetimeSpend + cartTotal,
-                lastOrderDate: new Date().toISOString().split('T')[0]
-              }
-            : c
-        );
-      }
-      return [
-        {
-          id: `CUST-${Date.now().toString().slice(-4)}`,
-          name: customerDetails.name,
-          phone: customerDetails.phone,
-          email: customerDetails.email || 'customer@villagefarm.in',
-          address: customerDetails.address,
-          totalOrders: 1,
-          lifetimeSpend: cartTotal,
-          lastOrderDate: new Date().toISOString().split('T')[0]
-        },
-        ...prev
-      ];
-    });
+      // Refresh products stock from backend or decrement locally
+      setProducts((prev) =>
+        prev.map((prod) => {
+          const cartItem = cart.find((ci) => (ci.product?.id || ci.id) === prod.id);
+          if (cartItem) {
+            const newStock = Math.max(0, prod.stock - cartItem.quantity);
+            return { ...prod, stock: newStock, isAvailable: newStock > 0 };
+          }
+          return prod;
+        })
+      );
 
-    setOrders((prev) => [newOrder, ...prev]);
-    clearCart();
-    setTrackingOrderId(orderNumber);
-    showToast(`Order #${orderNumber} placed successfully!`, 'success');
-    return newOrder;
+      setOrders((prev) => [createdOrder, ...prev.filter((o) => o.id !== createdOrder.id)]);
+      clearCart();
+      setTrackingOrderId(createdOrder.id);
+      showToast(`Order #${createdOrder.id} placed successfully!`, 'success');
+      return createdOrder;
+    } catch {
+      showToast('Unable to reach backend server to place order.', 'error');
+      return null;
+    }
   };
 
+  // Track Order via Backend API
+  const trackOrderByQuery = async (query) => {
+    const cleanQuery = String(query || '').trim().replace(/^#/, '');
+    if (!cleanQuery) return null;
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders/track?query=${encodeURIComponent(cleanQuery)}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.success && data.order) {
+        setOrders((prev) => [data.order, ...prev.filter((o) => o.id !== data.order.id)]);
+        setTrackingOrderId(data.order.id);
+        return data.order;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const hasAdminSession = () => Boolean(getAuthToken() && authUser?.role === 'admin');
+  const hasDispatchSession = () =>
+    Boolean(getAuthToken() && (authUser?.role === 'delivery' || authUser?.role === 'admin'));
+  const hasDriverSession = () =>
+    Boolean(getAuthToken() && (authUser?.role === 'driver' || authUser?.role === 'admin'));
+
+  // Hydrate Admin ERP data when Admin is authenticated
+  useEffect(() => {
+    if (currentRole !== 'admin' || !hasAdminSession()) return;
+    let isMounted = true;
+    const loadAdminData = async () => {
+      try {
+        const [ordRes, prodRes, invRes, batRes, purRes, expRes, custRes, drvRes] =
+          await Promise.all([
+            apiRequest('/admin/orders'),
+            apiRequest('/admin/products'),
+            apiRequest('/admin/inventory'),
+            apiRequest('/admin/batches'),
+            apiRequest('/admin/purchases'),
+            apiRequest('/admin/expenses'),
+            apiRequest('/admin/customers'),
+            apiRequest('/admin/drivers')
+          ]);
+        if (!isMounted) return;
+        if (ordRes.orders) setOrders(ordRes.orders);
+        if (prodRes.products) setProducts(prodRes.products);
+        if (invRes.inventory) setInventory(invRes.inventory);
+        if (batRes.batches) setBatches(batRes.batches);
+        if (purRes.purchases) setPurchases(purRes.purchases);
+        if (expRes.expenses) setExpenses(expRes.expenses);
+        if (custRes.customers) setCustomers(custRes.customers);
+        if (drvRes.drivers) setDrivers(drvRes.drivers);
+      } catch {
+        // Keep cached state if backend is unreachable
+      }
+    };
+    loadAdminData();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentRole, authUser]);
+
+  // Hydrate Dispatch Hub data when Dispatch (or Admin) opens Delivery Dashboard
+  useEffect(() => {
+    if (currentRole !== 'delivery' || !hasDispatchSession()) return;
+    let isMounted = true;
+    const loadDispatchData = async () => {
+      try {
+        const data = await apiRequest('/dispatch/overview');
+        if (!isMounted) return;
+        if (data.orders) setOrders(data.orders);
+        if (data.drivers) setDrivers(data.drivers);
+      } catch {
+        // Keep cached state if backend is unreachable
+      }
+    };
+    loadDispatchData();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentRole, authUser]);
+
+  // Hydrate Driver Mobile Portal orders when Driver (or Admin) opens Driver Portal
+  useEffect(() => {
+    if (currentRole !== 'driver' || !hasDriverSession()) return;
+    let isMounted = true;
+    const loadDriverData = async () => {
+      try {
+        const query = authUser?.role === 'admin' ? `?driverId=${encodeURIComponent(activeDriverId)}` : '';
+        const data = await apiRequest(`/driver/orders${query}`);
+        if (!isMounted) return;
+        if (data.driver) {
+          setActiveDriverId(data.driver.id);
+          setDrivers((prev) =>
+            prev.some((d) => d.id === data.driver.id)
+              ? prev.map((d) => (d.id === data.driver.id ? data.driver : d))
+              : [data.driver, ...prev]
+          );
+        }
+        if (Array.isArray(data.orders)) {
+          setOrders((prev) => {
+            const incomingIds = new Set(data.orders.map((o) => o.id));
+            return [...data.orders, ...prev.filter((o) => !incomingIds.has(o.id))];
+          });
+        }
+      } catch {
+        // Keep cached state if backend is unreachable
+      }
+    };
+    loadDriverData();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentRole, authUser, activeDriverId]);
+
   // Order Actions (Admin & Driver)
-  const updateOrderStatus = (orderId, newStatus, note = '') => {
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const updateOrderStatus = async (orderId, newStatus, note = '') => {
     const statusLabels = {
       pending: 'Pending',
       confirmed: 'Confirmed',
@@ -468,6 +565,26 @@ export const FarmProvider = ({ children }) => {
       cancelled: 'Cancelled'
     };
 
+    if (hasAdminSession() || (currentRole === 'delivery' && hasDispatchSession())) {
+      try {
+        const basePath =
+          currentRole === 'delivery' && !hasAdminSession() ? '/dispatch' : '/admin';
+        const data = await apiRequest(`${basePath}/orders/${orderId}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: newStatus, note })
+        });
+        if (data.order) {
+          setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
+          showToast(`Order ${orderId} updated to ${statusLabels[newStatus] || newStatus}`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to update order status', 'error');
+        return;
+      }
+    }
+
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setOrders((prev) =>
       prev.map((order) => {
         if (order.id === orderId) {
@@ -495,12 +612,33 @@ export const FarmProvider = ({ children }) => {
     showToast(`Order ${orderId} updated to ${statusLabels[newStatus] || newStatus}`, 'success');
   };
 
-  const assignDriver = (orderId, driverId) => {
+  const assignDriver = async (orderId, driverId) => {
     const driver = drivers.find((d) => d.id === driverId);
     if (!driver) return;
 
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (hasAdminSession() || (currentRole === 'delivery' && hasDispatchSession())) {
+      try {
+        const basePath =
+          currentRole === 'delivery' && !hasAdminSession() ? '/dispatch' : '/admin';
+        const data = await apiRequest(`${basePath}/orders/${orderId}/assign-driver`, {
+          method: 'PATCH',
+          body: JSON.stringify({ driverId })
+        });
+        if (data.order) {
+          setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
+          setDrivers((prev) =>
+            prev.map((d) => (d.id === driverId ? { ...d, activeDeliveries: d.activeDeliveries + 1 } : d))
+          );
+          showToast(`Assigned ${driver.name} to order ${orderId}`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to assign driver', 'error');
+        return;
+      }
+    }
 
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setOrders((prev) =>
       prev.map((order) => {
         if (order.id === orderId) {
@@ -526,7 +664,6 @@ export const FarmProvider = ({ children }) => {
       })
     );
 
-    // Update driver active deliveries count
     setDrivers((prev) =>
       prev.map((d) => (d.id === driverId ? { ...d, activeDeliveries: d.activeDeliveries + 1 } : d))
     );
@@ -535,7 +672,33 @@ export const FarmProvider = ({ children }) => {
   };
 
   // Driver portal specific update
-  const driverUpdateDelivery = (orderId, newStatus, reason = '') => {
+  const driverUpdateDelivery = async (orderId, newStatus, reason = '') => {
+    const statusLabels = {
+      in_transit: 'Out for Delivery',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled'
+    };
+
+    if (hasDriverSession()) {
+      try {
+        const data = await apiRequest(`/driver/orders/${orderId}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: newStatus, note: reason })
+        });
+        if (data.order) {
+          setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
+        }
+        if (data.driver) {
+          setDrivers((prev) => prev.map((d) => (d.id === data.driver.id ? data.driver : d)));
+        }
+        showToast(`Order ${orderId} updated to ${statusLabels[newStatus] || newStatus}`, 'success');
+        return;
+      } catch (err) {
+        showToast(err.message || 'Failed to update delivery status', 'error');
+        return;
+      }
+    }
+
     updateOrderStatus(orderId, newStatus, reason);
     if (newStatus === 'delivered') {
       setDrivers((prev) =>
@@ -549,7 +712,24 @@ export const FarmProvider = ({ children }) => {
   };
 
   // Product Management
-  const addProduct = (productData) => {
+  const addProduct = async (productData) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/products', {
+          method: 'POST',
+          body: JSON.stringify(productData)
+        });
+        if (data.product) {
+          setProducts((prev) => [data.product, ...prev]);
+          showToast(`Added product "${data.product.name}"`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to add product', 'error');
+        return;
+      }
+    }
+
     const newId = `prod-${Date.now().toString().slice(-4)}`;
     const newProd = {
       id: newId,
@@ -564,33 +744,94 @@ export const FarmProvider = ({ children }) => {
     showToast(`Added product "${newProd.name}"`, 'success');
   };
 
-  const updateProduct = (id, updatedFields) => {
+  const updateProduct = async (id, updatedFields) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest(`/admin/products/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(updatedFields)
+        });
+        if (data.product) {
+          setProducts((prev) => prev.map((p) => (p.id === id ? data.product : p)));
+          showToast('Product updated successfully', 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to update product', 'error');
+        return;
+      }
+    }
+
     setProducts((prev) =>
       prev.map((p) => (p.id === id ? { ...p, ...updatedFields } : p))
     );
     showToast('Product updated successfully', 'success');
   };
 
-  const deleteProduct = (id) => {
+  const deleteProduct = async (id) => {
+    if (hasAdminSession()) {
+      try {
+        await apiRequest(`/admin/products/${id}`, { method: 'DELETE' });
+        setProducts((prev) => prev.filter((p) => p.id !== id));
+        showToast('Product deleted', 'warning');
+        return;
+      } catch (err) {
+        showToast(err.message || 'Failed to delete product', 'error');
+        return;
+      }
+    }
+
     setProducts((prev) => prev.filter((p) => p.id !== id));
     showToast('Product deleted', 'warning');
   };
 
-  const toggleProductActive = (id) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          const nextState = !p.isAvailable;
-          showToast(`${p.name} is now ${nextState ? 'Active' : 'Inactive'}`, 'warning');
-          return { ...p, isAvailable: nextState };
+  const toggleProductActive = async (id) => {
+    const target = products.find((p) => p.id === id);
+    if (!target) return;
+    const nextState = !target.isAvailable;
+
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest(`/admin/products/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isAvailable: nextState })
+        });
+        if (data.product) {
+          setProducts((prev) => prev.map((p) => (p.id === id ? data.product : p)));
+          showToast(`${data.product.name} is now ${nextState ? 'Active' : 'Inactive'}`, 'warning');
+          return;
         }
-        return p;
-      })
+      } catch (err) {
+        showToast(err.message || 'Failed to update status', 'error');
+        return;
+      }
+    }
+
+    setProducts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, isAvailable: nextState } : p))
     );
+    showToast(`${target.name} is now ${nextState ? 'Active' : 'Inactive'}`, 'warning');
   };
 
   // Poultry Batch Management
-  const addBatch = (batchData) => {
+  const addBatch = async (batchData) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/batches', {
+          method: 'POST',
+          body: JSON.stringify(batchData)
+        });
+        if (data.batch) {
+          setBatches((prev) => [data.batch, ...prev]);
+          showToast(`Flock batch ${data.batch.id} registered`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to add batch', 'error');
+        return;
+      }
+    }
+
     const newBatch = {
       id: `BATCH-2026-${String(batches.length + 5).padStart(2, '0')}`,
       mortality: 0,
@@ -604,7 +845,24 @@ export const FarmProvider = ({ children }) => {
     showToast(`Flock batch ${newBatch.id} registered`, 'success');
   };
 
-  const updateBatch = (id, updatedFields) => {
+  const updateBatch = async (id, updatedFields) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest(`/admin/batches/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(updatedFields)
+        });
+        if (data.batch) {
+          setBatches((prev) => prev.map((b) => (b.id === id ? data.batch : b)));
+          showToast(`Batch ${id} records updated`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to update batch', 'error');
+        return;
+      }
+    }
+
     setBatches((prev) =>
       prev.map((b) => (b.id === id ? { ...b, ...updatedFields } : b))
     );
@@ -612,7 +870,24 @@ export const FarmProvider = ({ children }) => {
   };
 
   // Inventory Management
-  const updateInventoryStock = (id, newQty, reason = 'Routine Stock Adjustment') => {
+  const updateInventoryStock = async (id, newQty, reason = 'Routine Stock Adjustment') => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest(`/admin/inventory/${id}/adjust`, {
+          method: 'PATCH',
+          body: JSON.stringify({ available: Number(newQty), reason })
+        });
+        if (data.item) {
+          setInventory((prev) => prev.map((item) => (item.id === id ? data.item : item)));
+          showToast(`Stock updated (${reason})`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to update stock', 'error');
+        return;
+      }
+    }
+
     setInventory((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -625,7 +900,24 @@ export const FarmProvider = ({ children }) => {
     showToast(`Stock updated (${reason})`, 'success');
   };
 
-  const addInventoryItem = (itemData) => {
+  const addInventoryItem = async (itemData) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/inventory', {
+          method: 'POST',
+          body: JSON.stringify(itemData)
+        });
+        if (data.item) {
+          setInventory((prev) => [...prev, data.item]);
+          showToast(`Added ${data.item.name} to inventory`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to add inventory item', 'error');
+        return;
+      }
+    }
+
     const newItem = {
       id: `inv-${Date.now().toString().slice(-4)}`,
       reserved: 0,
@@ -637,7 +929,24 @@ export const FarmProvider = ({ children }) => {
   };
 
   // Purchases & Expenses
-  const addPurchase = (purchaseData) => {
+  const addPurchase = async (purchaseData) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/purchases', {
+          method: 'POST',
+          body: JSON.stringify(purchaseData)
+        });
+        if (data.purchase) {
+          setPurchases((prev) => [data.purchase, ...prev]);
+          showToast(`Recorded purchase #${data.purchase.id}`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to record purchase', 'error');
+        return;
+      }
+    }
+
     const newPurchase = {
       id: `PUR-${Math.floor(1000 + Math.random() * 9000)}`,
       date: new Date().toISOString().split('T')[0],
@@ -649,7 +958,24 @@ export const FarmProvider = ({ children }) => {
     showToast(`Recorded purchase #${newPurchase.id}`, 'success');
   };
 
-  const addExpense = (expenseData) => {
+  const addExpense = async (expenseData) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/expenses', {
+          method: 'POST',
+          body: JSON.stringify(expenseData)
+        });
+        if (data.expense) {
+          setExpenses((prev) => [data.expense, ...prev]);
+          showToast(`Expense recorded: ₹${data.expense.amount}`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to record expense', 'error');
+        return;
+      }
+    }
+
     const newExpense = {
       id: `EXP-${Math.floor(100 + Math.random() * 900)}`,
       date: new Date().toISOString().split('T')[0],
@@ -660,7 +986,24 @@ export const FarmProvider = ({ children }) => {
   };
 
   // Drivers Management
-  const addDriver = (driverData) => {
+  const addDriver = async (driverData) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/drivers', {
+          method: 'POST',
+          body: JSON.stringify(driverData)
+        });
+        if (data.driver) {
+          setDrivers((prev) => [...prev, data.driver]);
+          showToast(`Driver ${data.driver.name} added to fleet`, 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to add driver', 'error');
+        return;
+      }
+    }
+
     const newDriver = {
       id: `drv-${Date.now().toString().slice(-4)}`,
       status: 'Available',
@@ -674,12 +1017,30 @@ export const FarmProvider = ({ children }) => {
     showToast(`Driver ${newDriver.name} added to fleet`, 'success');
   };
 
-  const updateSettings = (newSettings) => {
+  const updateSettings = async (newSettings) => {
+    if (hasAdminSession()) {
+      try {
+        const data = await apiRequest('/admin/settings', {
+          method: 'PUT',
+          body: JSON.stringify(newSettings)
+        });
+        if (data.settings) {
+          setSettings(data.settings);
+          showToast('Farm settings saved successfully', 'success');
+          return;
+        }
+      } catch (err) {
+        showToast(err.message || 'Failed to save settings', 'error');
+        return;
+      }
+    }
+
     setSettings((prev) => ({ ...prev, ...newSettings }));
     showToast('Farm settings saved successfully', 'success');
   };
 
   const logout = () => {
+    clearAuthToken();
     setAuthUser(null);
     setCurrentRole('login');
     setCustomerView('login');
@@ -798,6 +1159,7 @@ export const FarmProvider = ({ children }) => {
 
         // Operations
         placeOrder,
+        trackOrderByQuery,
         updateOrderStatus,
         assignDriver,
         driverUpdateDelivery,

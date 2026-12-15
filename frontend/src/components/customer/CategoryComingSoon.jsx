@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ThumbsUp, CheckCircle2, Bell, Sparkles, ArrowRight } from 'lucide-react';
 import { useFarm } from '../../context/FarmContext';
+import { API_BASE_URL } from '../../utils/api';
 
 export const STORE_CATEGORIES = [
   { id: 'Chicken', name: 'Chicken', image: '/images/categories/cat_chicken.jpg', isProminent: true, isComingSoon: false },
@@ -44,6 +45,18 @@ export const CategoryComingSoon = ({ category, onBrowseChicken }) => {
     setContactInput(entry?.contact || '');
   }, [category]);
 
+  const sendFeedbackToBackend = async (payload) => {
+    try {
+      await fetch(`${API_BASE_URL}/store/category-feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch {
+      // Keep localStorage state if backend is offline
+    }
+  };
+
   const handleInstantVote = () => {
     const store = readFeedbackStore();
     const prev = store[category] || { votes: 0 };
@@ -55,6 +68,7 @@ export const CategoryComingSoon = ({ category, onBrowseChicken }) => {
     };
     writeFeedbackStore(store);
     setHasVoted(true);
+    sendFeedbackToBackend({ category, voted: true });
     if (showToast) {
       showToast(`Vote recorded for ${category}! Thanks for your feedback.`, 'success');
     }
@@ -82,6 +96,7 @@ export const CategoryComingSoon = ({ category, onBrowseChicken }) => {
     writeFeedbackStore(store);
     setHasVoted(true);
     setHasSubscribed(true);
+    sendFeedbackToBackend({ category, voted: true, contact: trimmed });
     if (showToast) {
       showToast(`You're on the ${category} VIP list! 15% OFF coupon unlocked for launch day.`, 'success');
     }

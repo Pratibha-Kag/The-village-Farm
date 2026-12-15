@@ -1039,7 +1039,19 @@ export const FarmProvider = ({ children }) => {
     showToast('Farm settings saved successfully', 'success');
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      const token = getAuthToken();
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+    } catch {
+      // Proceed with local sign out even if backend is unreachable
+    }
     clearAuthToken();
     setAuthUser(null);
     setCurrentRole('login');

@@ -69,3 +69,10 @@ export const me = async (req, res, next) => {
     return next(err);
   }
 };
+
+export const logout = (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Signed out successfully",
+  });
+};

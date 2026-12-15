@@ -171,7 +171,17 @@ export const LoginPage = () => {
         targetPortal.action();
       }
     } catch {
-      if (showToast) {
+      // Offline / Netlify static demo fallback when backend is unreachable
+      if (currentPortal) {
+        if (setAuthUser) {
+          setAuthUser({
+            email: email.trim() || currentPortal.email,
+            role: currentPortal.id,
+            name: currentPortal.title
+          });
+        }
+        currentPortal.action();
+      } else if (showToast) {
         showToast('Unable to reach backend server. Make sure backend is running.', 'error');
       }
     } finally {

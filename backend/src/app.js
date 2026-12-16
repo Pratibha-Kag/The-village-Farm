@@ -17,9 +17,25 @@ const app = express();
 app.use(helmet());
 
 // Frontend communication
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
 app.use(
     cors({
-        origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+        origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+            if (
+                process.env.NODE_ENV !== "production" &&
+                /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+            ) {
+                return callback(null, true);
+            }
+            return callback(new Error("Not allowed by CORS"));
+        },
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
         credentials: true,
     })

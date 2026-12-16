@@ -32,7 +32,7 @@ export const SelectDropdown = ({ value, onChange, className = 'form-select', sty
   return (
     <div
       ref={rootRef}
-      style={{ position: 'relative', width: '100%', minWidth: 0, ...style }}
+      style={{ position: 'relative', width: style?.width ?? '100%', minWidth: style?.minWidth ?? 0, flex: style?.flex }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}

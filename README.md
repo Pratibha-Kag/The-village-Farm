@@ -1,21 +1,22 @@
 # The Village Farm — Organic & Free-Range Poultry ERP & D2C Store
 
-An omnichannel poultry farm ERP and Direct-to-Consumer (D2C) fresh cuts storefront built with **React 19 + Vite 8** (frontend) and an **Express 5 + Prisma 7.10.1 + MariaDB 10.4.32** backend skeleton.
+An omnichannel poultry farm ERP and Direct-to-Consumer (D2C) fresh cuts storefront built with **React 19 + Vite 8** in `frontend/` and an **Express 5 + Prisma 7.10.1 + MariaDB** API in `backend/`.
 
 ---
 
 ## Current Project Status
 
-- **Frontend (Root `/`)**: Complete UI & interactive prototype covering 4 portals (Customer Store, Farm Admin ERP, Dispatch & Map Hub, Driver Mobile Portal). Currently uses in-browser `localStorage` and `src/data/initialData.js` (no live API calls yet).
-- **Backend (`backend/`)**: Initial Express server (`GET /api/health`) and Prisma MariaDB adapter configured; database models (`prisma/schema.prisma`), authentication, and business APIs are **planned / not yet implemented**.
+- **Frontend (`frontend/`)**: Four portal UI with shared `FarmContext`; selected store, order, admin, dispatch and driver flows call the API, while demo/localStorage fallback state remains.
+- **Backend (`backend/`)**: Express API with auth/role middleware, store/order/admin/dispatch/driver routes, Prisma MariaDB adapter, schema and one migration. Live persistence and end-to-end behavior still require verification.
+- **Production note**: Online payment is demo-only; no payment provider is integrated. See `docs/VILLAGE_FARM_DEPLOYMENT_READINESS.md` before deployment.
 
 ---
 
 ## Quick Start
 
-### 1. Frontend (Root Directory)
+### 1. Frontend
 ```powershell
-cd F:\the_village_farm
+cd F:\the_village_farm\frontend
 npm install
 npm run dev
 ```
@@ -46,6 +47,8 @@ Navigate to `/login` (or `/#login`) to switch roles in the current frontend demo
 ---
 
 ## Repository Structure
+
+Current layout note: the application source and frontend package are under `frontend/`; the original tree below predates that move and is retained pending a full documentation refresh. See `docs/VILLAGE_FARM_COMPLETE_AUDIT.md` for the inspected layout.
 
 ```text
 F:\the_village_farm\

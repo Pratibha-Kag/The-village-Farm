@@ -45,7 +45,15 @@ export const createOrder = async (req, res, next) => {
 
     const formattedPhone = `+91 ${rawDigits.slice(-10)}`;
     const chosenPayment = paymentMethod || "Cash On Delivery";
-    const paymentStatus = chosenPayment === "Verified Online Gateway" ? "Paid" : "Pending";
+    const allowedPaymentMethods = ["Cash On Delivery", "UPI On Delivery", "Verified Online Gateway"];
+    if (!allowedPaymentMethods.includes(chosenPayment)) {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported payment method",
+      });
+    }
+    // No payment provider is integrated. A client-selected method cannot prove payment.
+    const paymentStatus = "Pending";
     const orderNumber = `TVF-${Math.floor(10000 + Math.random() * 90000)}`;
     const currentTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",

@@ -58,6 +58,7 @@ export const updateDriverDeliveryStatus = async (req, res, next) => {
     const { id } = req.params;
     const status = String(req.body?.status || "").trim();
     const note = String(req.body?.note || "").trim();
+    const paymentCollected = req.body?.paymentCollected === true;
 
     if (!VALID_DRIVER_STATUSES.includes(status)) {
       return res.status(400).json({
@@ -78,11 +79,20 @@ export const updateDriverDeliveryStatus = async (req, res, next) => {
 
       if (
         req.user.role === "DRIVER" &&
-        req.user.driverId &&
-        existing.assignedDriverId !== req.user.driverId
+        (!req.user.driverId || existing.assignedDriverId !== req.user.driverId)
       ) {
-        const err = new Error("You can only update orders assigned to you");
+        const err = new Error("You can only update orders assigned to your linked driver profile");
         err.statusCode = 403;
+        throw err;
+      }
+
+      if (
+        status === "delivered" &&
+        ["Cash On Delivery", "UPI On Delivery"].includes(existing.paymentMethod) &&
+        !paymentCollected
+      ) {
+        const err = new Error("Confirm collection of the due payment before completing this delivery");
+        err.statusCode = 400;
         throw err;
       }
 
@@ -91,7 +101,12 @@ export const updateDriverDeliveryStatus = async (req, res, next) => {
         data: {
           orderStatus: status,
           deliveredAt: status === "delivered" ? timeStr : existing.deliveredAt,
-          paymentStatus: status === "delivered" ? "Paid" : existing.paymentStatus,
+          paymentStatus:
+            status === "delivered" &&
+            existing.paymentMethod !== "Verified Online Gateway" &&
+            paymentCollected
+              ? "Paid"
+              : existing.paymentStatus,
           timeline: {
             create: {
               status: STATUS_LABELS[status] || status,

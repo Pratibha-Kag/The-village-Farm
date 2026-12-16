@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { Modal } from '../../components/ui/Modal';
-import { Plus, Search, CreditCard, DollarSign } from 'lucide-react';
+import { Plus, Search, CreditCard, DollarSign, ChevronDown, Check } from 'lucide-react';
+
+const EXPENSE_CATEGORIES = [
+  { value: 'Utilities & Cold Chain', label: 'Utilities & Cold Chain (0-4°C chillers)' },
+  { value: 'Logistics & Transport', label: 'Logistics & EV Van Charging' },
+  { value: 'Biosecurity & Sanitation', label: 'Biosecurity & Sanitation' },
+  { value: 'Labor & Farm Hands', label: 'Labor & Farm Hands' },
+  { value: 'Veterinary Care', label: 'Veterinary Inspections & Health Clearance' }
+];
 
 export const ExpensesManager = () => {
   const { expenses, addExpense } = useFarm();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     category: 'Utilities & Cold Chain',
@@ -145,18 +154,106 @@ export const ExpensesManager = () => {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Category *</label>
-              <select
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="form-select"
+              <label className="form-label" id="expense-category-label">Category *</label>
+              <div
+                style={{ position: 'relative', zIndex: isCategoryOpen ? 5 : 'auto' }}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setIsCategoryOpen(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && isCategoryOpen) {
+                    event.stopPropagation();
+                    setIsCategoryOpen(false);
+                  }
+                }}
               >
-                <option value="Utilities & Cold Chain">Utilities & Cold Chain (0-4°C chillers)</option>
-                <option value="Logistics & Transport">Logistics & EV Van Charging</option>
-                <option value="Biosecurity & Sanitation">Biosecurity & Sanitation</option>
-                <option value="Labor & Farm Hands">Labor & Farm Hands</option>
-                <option value="Veterinary Care">Veterinary Inspections & Health Clearance</option>
-              </select>
+                <button
+                  type="button"
+                  id="expense-category"
+                  className="form-select"
+                  aria-labelledby="expense-category-label"
+                  aria-haspopup="listbox"
+                  aria-expanded={isCategoryOpen}
+                  aria-controls="expense-category-options"
+                  onClick={() => setIsCategoryOpen((open) => !open)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.5rem',
+                    textAlign: 'left',
+                    minWidth: 0,
+                    backgroundColor: isCategoryOpen ? 'var(--amber-soft)' : 'var(--white)',
+                    borderColor: isCategoryOpen ? 'var(--amber-primary)' : undefined,
+                    boxShadow: isCategoryOpen ? '0 0 0 3px rgba(209, 18, 67, 0.12)' : undefined,
+                    transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast)'
+                  }}
+                >
+                  <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {EXPENSE_CATEGORIES.find((option) => option.value === formData.category)?.label || formData.category}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    style={{
+                      flexShrink: 0,
+                      transform: isCategoryOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform var(--transition-fast)'
+                    }}
+                  />
+                </button>
+                {isCategoryOpen && (
+                  <div
+                    id="expense-category-options"
+                    role="listbox"
+                    aria-labelledby="expense-category-label"
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 0.35rem)',
+                      left: 0,
+                      right: 0,
+                      width: '100%',
+                      maxHeight: 'min(220px, 30vh)',
+                      overflowY: 'auto',
+                      overscrollBehavior: 'contain',
+                      zIndex: 6,
+                      border: '1px solid var(--border-beige)',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: 'var(--white)',
+                      boxShadow: 'var(--shadow-sm)'
+                    }}
+                  >
+                    {EXPENSE_CATEGORIES.map((option) => {
+                      const selected = option.value === formData.category;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="option"
+                          className="expense-category-option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setFormData((current) => ({ ...current, category: option.value }));
+                            setIsCategoryOpen(false);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '0.5rem',
+                            width: '100%',
+                            padding: '0.625rem 0.75rem',
+                            textAlign: 'left',
+                            lineHeight: 1.4
+                          }}
+                        >
+                          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{option.label}</span>
+                          {selected && <Check size={16} aria-hidden="true" style={{ flexShrink: 0 }} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="form-group">

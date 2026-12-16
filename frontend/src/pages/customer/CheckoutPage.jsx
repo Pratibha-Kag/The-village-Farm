@@ -71,7 +71,6 @@ export const CheckoutPage = () => {
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [onlinePaymentStep, setOnlinePaymentStep] = useState(null); // 'processing' | 'verified' | null
   const [confirmedOrder, setConfirmedOrder] = useState(null);
 
   if (!confirmedOrder && cart.length === 0) {
@@ -109,15 +108,7 @@ export const CheckoutPage = () => {
 
     setIsSubmitting(true);
 
-    if (formData.paymentMethod === 'Verified Online Gateway') {
-      setOnlinePaymentStep('processing');
-      // Simulate verified online payment gateway transaction
-      await new Promise((resolve) => setTimeout(resolve, 1400));
-      setOnlinePaymentStep('verified');
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    } else {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-    }
+    await new Promise((resolve) => setTimeout(resolve, 700));
 
     const order = await placeOrder({
       ...formData,
@@ -605,7 +596,7 @@ export const CheckoutPage = () => {
                   <Banknote size={20} color="var(--charcoal)" />
                 </label>
 
-                {/* Verified Online Gateway */}
+                {/* Demo-only online option; no provider is configured. */}
                 <label
                   style={{
                     display: 'flex',
@@ -630,10 +621,10 @@ export const CheckoutPage = () => {
                     />
                     <div>
                       <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: 'var(--charcoal)' }}>
-                        Instant Online Gateway (Cards / NetBanking)
+                        Online Payment (Demo Only — Not Connected)
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--muted-text)' }}>
-                        256-bit encrypted checkout with verified transaction confirmation
+                        No payment provider is connected. Orders using this option remain unpaid.
                       </div>
                     </div>
                   </div>
@@ -744,11 +735,7 @@ export const CheckoutPage = () => {
                 style={{ gap: '0.5rem' }}
               >
                 {isSubmitting ? (
-                  onlinePaymentStep === 'processing' ? (
-                    <span>Verifying Secure Gateway...</span>
-                  ) : (
-                    <span>Registering Order & Dispatch...</span>
-                  )
+                  <span>Registering Order & Dispatch...</span>
                 ) : (
                   <>
                     <Lock size={17} />
@@ -861,6 +848,10 @@ export const CheckoutPage = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--muted-text)' }}>Total Payable:</span>
                   <strong style={{ color: 'var(--charcoal)', fontSize: '0.9375rem' }}>₹{confirmedOrder.total} ({confirmedOrder.paymentMethod})</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--muted-text)' }}>Payment Status:</span>
+                  <strong style={{ color: 'var(--warning-amber)' }}>{confirmedOrder.paymentStatus || 'Pending'}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--muted-text)' }}>Deliver To:</span>

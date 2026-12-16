@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { Modal } from '../../components/ui/Modal';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import { Activity, Plus, Edit, HeartPulse, Sparkles, Feather } from 'lucide-react';
 
 export const BatchesManager = () => {
@@ -227,7 +228,7 @@ export const BatchesManager = () => {
 
               <div className="form-group">
                 <label className="form-label">Breed *</label>
-                <select
+                <SelectDropdown
                   value={formData.breed}
                   onChange={(e) => setFormData({ ...formData, breed: e.target.value })}
                   className="form-select"
@@ -236,7 +237,7 @@ export const BatchesManager = () => {
                   <option value="Cobb 500 Broiler">Cobb 500 Broiler</option>
                   <option value="Kadaknath Black Chicken">Kadaknath Black Chicken</option>
                   <option value="Aseel Crossbreed">Aseel Crossbreed</option>
-                </select>
+                </SelectDropdown>
               </div>
             </div>
 
@@ -304,7 +305,7 @@ export const BatchesManager = () => {
 
               <div className="form-group">
                 <label className="form-label">Batch Status *</label>
-                <select
+                <SelectDropdown
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   className="form-select"
@@ -314,7 +315,7 @@ export const BatchesManager = () => {
                   <option value="Maturing">Maturing</option>
                   <option value="Ready for Harvest">Ready for Harvest</option>
                   <option value="Harvesting Ongoing">Harvesting Ongoing</option>
-                </select>
+                </SelectDropdown>
               </div>
             </div>
 

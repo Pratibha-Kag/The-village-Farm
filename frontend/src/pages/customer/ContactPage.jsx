@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { OpenStreetMap } from '../../components/common/OpenStreetMap';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import { MapPin, Phone, Mail, Clock, MessageCircle, Send, CheckCircle2, Navigation } from 'lucide-react';
 
 export const ContactPage = () => {
@@ -213,7 +214,7 @@ export const ContactPage = () => {
 
                 <div className="form-group">
                   <label className="form-label">Inquiry Subject</label>
-                  <select
+                  <SelectDropdown
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     className="form-select"
@@ -223,7 +224,7 @@ export const ContactPage = () => {
                     <option value="Bulk/Party Orders">Bulk / Party Orders</option>
                     <option value="Weekly Subscription">Weekly Recurring Subscription</option>
                     <option value="Farm Visit">Farm Visit & Flock Inspection</option>
-                  </select>
+                  </SelectDropdown>
                 </div>
 
                 <div className="form-group">

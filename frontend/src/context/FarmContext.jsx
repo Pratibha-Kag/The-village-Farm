@@ -672,7 +672,7 @@ export const FarmProvider = ({ children }) => {
   };
 
   // Driver portal specific update
-  const driverUpdateDelivery = async (orderId, newStatus, reason = '') => {
+  const driverUpdateDelivery = async (orderId, newStatus, reason = '', paymentCollected = false) => {
     const statusLabels = {
       in_transit: 'Out for Delivery',
       delivered: 'Delivered',
@@ -683,7 +683,7 @@ export const FarmProvider = ({ children }) => {
       try {
         const data = await apiRequest(`/driver/orders/${orderId}/status`, {
           method: 'PATCH',
-          body: JSON.stringify({ status: newStatus, note: reason })
+          body: JSON.stringify({ status: newStatus, note: reason, paymentCollected })
         });
         if (data.order) {
           setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));

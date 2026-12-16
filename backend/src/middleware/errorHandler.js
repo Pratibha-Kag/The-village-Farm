@@ -7,8 +7,17 @@ export const notFoundHandler = (req, res) => {
 
 export const errorHandler = (err, req, res, _next) => {
   const statusCode = err.statusCode || err.status || 500;
+  const isProductionServerError =
+    process.env.NODE_ENV === "production" && statusCode >= 500;
+
+  if (statusCode >= 500) {
+    console.error(err);
+  }
+
   res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal server error",
+    message: isProductionServerError
+      ? "Internal server error"
+      : err.message || "Internal server error",
   });
 };

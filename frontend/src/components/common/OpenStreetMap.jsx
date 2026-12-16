@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+})[character]);
+
 export const OpenStreetMap = ({
   center = [12.923, 77.674],
   zoom = 13,
@@ -36,6 +44,7 @@ export const OpenStreetMap = ({
   useEffect(() => {
     if (!leafletReady || !window.L || !mapContainerRef.current) return;
     const L = window.L;
+    let resizeTimer = null;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
@@ -57,16 +66,19 @@ export const OpenStreetMap = ({
       mapInstanceRef.current = map;
 
       // Force recalculation after container render
-      setTimeout(() => {
-        map.invalidateSize();
+      resizeTimer = window.setTimeout(() => {
+        if (map._loaded && mapContainerRef.current?.isConnected) {
+          map.invalidateSize({ pan: false });
+        }
       }, 150);
     }
 
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
       resizeObserver = new ResizeObserver(() => {
-        if (mapInstanceRef.current) {
-          mapInstanceRef.current.invalidateSize();
+        const activeMap = mapInstanceRef.current;
+        if (activeMap?._loaded && mapContainerRef.current?.isConnected) {
+          activeMap.invalidateSize({ pan: false });
         }
       });
       resizeObserver.observe(mapContainerRef.current);
@@ -75,6 +87,9 @@ export const OpenStreetMap = ({
     return () => {
       if (resizeObserver) {
         resizeObserver.disconnect();
+      }
+      if (resizeTimer !== null) {
+        window.clearTimeout(resizeTimer);
       }
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
@@ -137,7 +152,7 @@ export const OpenStreetMap = ({
         <div style="font-family: var(--font-body, system-ui); padding: 4px; color: #292B2A;">
           <div style="font-weight: 700; font-size: 13px; color: #D11243; display: flex; align-items: center; gap: 4px;">
             <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#22C55E;"></span>
-            ${farmLocation.name}
+            ${escapeHtml(farmLocation.name)}
           </div>
           <div style="font-size: 11px; color: #666; margin-top: 2px;">
             Daily Dawn Harvest & Cold-Storage Dispatch Station
@@ -181,7 +196,7 @@ export const OpenStreetMap = ({
               <circle cx="5.5" cy="18.5" r="2.5"/>
               <circle cx="18.5" cy="18.5" r="2.5"/>
             </svg>
-            <span>${driver.name.split(' ')[0]} (Van)</span>
+            <span>${escapeHtml(driver.name.split(' ')[0])} (Van)</span>
           </div>
         `,
         iconSize: [90, 26],
@@ -191,10 +206,10 @@ export const OpenStreetMap = ({
 
       const driverMarker = L.marker(driverCoords, { icon: driverIcon }).bindPopup(`
         <div style="font-family: var(--font-body, system-ui); padding: 4px; color: #292B2A;">
-          <div style="font-weight: 700; font-size: 12px;">${driver.name}</div>
-          <div style="font-size: 11px; color: #666;">${driver.vehicle}</div>
+          <div style="font-weight: 700; font-size: 12px;">${escapeHtml(driver.name)}</div>
+          <div style="font-size: 11px; color: #666;">${escapeHtml(driver.vehicle)}</div>
           <div style="font-size: 11px; color: #287A4B; font-weight: 600; margin-top: 2px;">
-            Status: ${driver.status} (${driver.activeDeliveries} active)
+            Status: ${escapeHtml(driver.status)} (${Number(driver.activeDeliveries) || 0} active)
           </div>
         </div>
       `);
@@ -241,13 +256,13 @@ export const OpenStreetMap = ({
       orderMarker.bindPopup(`
         <div style="font-family: var(--font-body, system-ui); padding: 4px; min-width: 170px; color: #292B2A;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #EEE; padding-bottom: 4px; margin-bottom: 6px;">
-            <span style="font-weight: 700; font-size: 13px; color: #1A1C1B;">${order.id}</span>
-            <span style="font-size: 10px; font-weight: 700; color: #D11243; text-transform: uppercase;">${order.orderStatus}</span>
+            <span style="font-weight: 700; font-size: 13px; color: #1A1C1B;">${escapeHtml(order.id)}</span>
+            <span style="font-size: 10px; font-weight: 700; color: #D11243; text-transform: uppercase;">${escapeHtml(order.orderStatus)}</span>
           </div>
-          <div style="font-weight: 600; font-size: 12px; color: #333;">${order.customerName}</div>
-          <div style="font-size: 11px; color: #666; margin-top: 2px; line-height: 1.3;">${order.deliveryAddress}</div>
+          <div style="font-weight: 600; font-size: 12px; color: #333;">${escapeHtml(order.customerName)}</div>
+          <div style="font-size: 11px; color: #666; margin-top: 2px; line-height: 1.3;">${escapeHtml(order.deliveryAddress)}</div>
           <div style="font-size: 11px; color: #1A1C1B; margin-top: 6px; font-weight: 600;">
-            Total: ₹${order.total} • ${order.paymentMethod}
+            Total: ₹${Number(order.total) || 0} • ${escapeHtml(order.paymentMethod)}
           </div>
         </div>
       `);

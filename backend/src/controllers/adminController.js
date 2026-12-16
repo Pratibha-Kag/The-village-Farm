@@ -67,7 +67,10 @@ export const updateOrderStatus = async (req, res, next) => {
       data: {
         orderStatus: status,
         deliveredAt: status === "delivered" ? timeStr : existing.deliveredAt,
-        paymentStatus: status === "delivered" ? "Paid" : existing.paymentStatus,
+        paymentStatus:
+          status === "delivered" && existing.paymentMethod !== "Verified Online Gateway"
+            ? "Paid"
+            : existing.paymentStatus,
         timeline: {
           create: {
             status: STATUS_LABELS[status] || status,

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Modal } from '../../components/ui/Modal';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import {
   Search,
   Filter,
@@ -14,7 +15,9 @@ import {
   MapPin,
   Calendar,
   CreditCard,
-  UserCheck
+  UserCheck,
+  ChevronDown,
+  Check
 } from 'lucide-react';
 
 export const OrdersManager = () => {
@@ -25,6 +28,7 @@ export const OrdersManager = () => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [cancelModalOrder, setCancelModalOrder] = useState(null);
   const [cancelReason, setCancelReason] = useState('Customer requested cancellation');
+  const [openDriverDropdownId, setOpenDriverDropdownId] = useState(null);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
@@ -236,19 +240,45 @@ export const OrdersManager = () => {
                         {order.assignedDriverName}
                       </span>
                     ) : (
-                      <select
-                        value={order.assignedDriverId || ''}
-                        onChange={(e) => assignDriver(order.id, e.target.value)}
-                        className="form-select"
-                        style={{ padding: '4px 8px', fontSize: '0.75rem', width: 'auto' }}
+                      <div
+                        style={{ position: 'relative', width: 'min(100%, 240px)', minWidth: '150px', zIndex: openDriverDropdownId === order.id ? 8 : 1 }}
+                        onBlur={(event) => {
+                          if (!event.currentTarget.contains(event.relatedTarget)) setOpenDriverDropdownId(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') setOpenDriverDropdownId(null);
+                        }}
                       >
-                        <option value="" disabled>Assign Driver</option>
-                        {drivers.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name} ({d.status})
-                          </option>
-                        ))}
-                      </select>
+                        <button
+                          type="button"
+                          className="form-select"
+                          aria-label={`Assigned driver for order ${order.id}`}
+                          aria-haspopup="listbox"
+                          aria-expanded={openDriverDropdownId === order.id}
+                          onClick={() => setOpenDriverDropdownId((current) => current === order.id ? null : order.id)}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', padding: '4px 8px', fontSize: '0.75rem', textAlign: 'left', borderColor: openDriverDropdownId === order.id ? 'var(--amber-primary)' : undefined, boxShadow: openDriverDropdownId === order.id ? '0 0 0 3px rgba(209, 18, 67, 0.12)' : undefined }}
+                        >
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {drivers.find((driver) => driver.id === order.assignedDriverId)
+                              ? `${drivers.find((driver) => driver.id === order.assignedDriverId).name} (${drivers.find((driver) => driver.id === order.assignedDriverId).status})`
+                              : 'Assign Driver'}
+                          </span>
+                          <ChevronDown size={14} aria-hidden="true" style={{ flexShrink: 0, transform: openDriverDropdownId === order.id ? 'rotate(180deg)' : undefined }} />
+                        </button>
+                        {openDriverDropdownId === order.id && (
+                          <div role="listbox" aria-label={`Choose driver for order ${order.id}`} style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, maxHeight: 'min(220px, 30vh)', overflowY: 'auto', overscrollBehavior: 'contain', zIndex: 9, border: '1px solid var(--border-beige)', borderRadius: 'var(--radius-sm)', background: 'var(--white)', boxShadow: 'var(--shadow-sm)' }}>
+                            {drivers.map((driver) => {
+                              const selected = driver.id === order.assignedDriverId;
+                              return (
+                                <button key={driver.id} type="button" role="option" aria-selected={selected} className="expense-category-option" onClick={() => { assignDriver(order.id, driver.id); setOpenDriverDropdownId(null); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%', padding: '0.5rem 0.625rem', textAlign: 'left', fontSize: '0.75rem' }}>
+                                  <span>{driver.name} ({driver.status})</span>
+                                  {selected && <Check size={14} aria-hidden="true" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </td>
                   <td>
@@ -404,7 +434,7 @@ export const OrdersManager = () => {
                   <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--muted-text)', display: 'block', marginBottom: '4px' }}>
                     Reassign Delivery Staff:
                   </label>
-                  <select
+                  <SelectDropdown
                     value={selectedOrder.assignedDriverId || ''}
                     onChange={(e) => {
                       assignDriver(selectedOrder.id, e.target.value);
@@ -425,7 +455,7 @@ export const OrdersManager = () => {
                     {drivers.map((d) => (
                       <option key={d.id} value={d.id}>{d.name} ({d.status})</option>
                     ))}
-                  </select>
+                  </SelectDropdown>
                 </div>
               </div>
             </div>
@@ -499,7 +529,7 @@ export const OrdersManager = () => {
             </p>
             <div className="form-group">
               <label className="form-label">Cancellation Reason *</label>
-              <select
+              <SelectDropdown
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 className="form-select"
@@ -508,7 +538,7 @@ export const OrdersManager = () => {
                 <option value="Product harvest stock unavailable">Product harvest stock unavailable</option>
                 <option value="Address unserviceable today">Address unserviceable today</option>
                 <option value="Customer unreachable on phone">Customer unreachable on phone</option>
-              </select>
+              </SelectDropdown>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>

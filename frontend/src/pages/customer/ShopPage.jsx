@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { CategoryComingSoon } from '../../components/customer/CategoryComingSoon';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import {
   ChevronLeft,
   ChevronRight,
@@ -348,7 +349,7 @@ export const ShopPage = () => {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
               <SlidersHorizontal size={14} color="#6B7280" />
-              <select
+              <SelectDropdown
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 style={{
@@ -367,7 +368,7 @@ export const ShopPage = () => {
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
                 <option value="rating">Top Rated</option>
-              </select>
+              </SelectDropdown>
             </div>
           </div>
         </div>

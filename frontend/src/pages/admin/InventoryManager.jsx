@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { Modal } from '../../components/ui/Modal';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import { Layers, AlertTriangle, Plus, RefreshCw, CheckCircle2, Search } from 'lucide-react';
 
 export const InventoryManager = () => {
@@ -100,7 +101,7 @@ export const InventoryManager = () => {
             />
           </div>
 
-          <select
+          <SelectDropdown
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="form-select"
@@ -112,7 +113,7 @@ export const InventoryManager = () => {
                 {cat === 'All' ? 'All Categories' : cat}
               </option>
             ))}
-          </select>
+          </SelectDropdown>
         </div>
 
         <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', flexShrink: 0 }}>
@@ -233,7 +234,7 @@ export const InventoryManager = () => {
 
             <div className="form-group">
               <label className="form-label">Adjustment Reason *</label>
-              <select
+              <SelectDropdown
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
                 className="form-select"
@@ -242,7 +243,7 @@ export const InventoryManager = () => {
                 <option value="Feed Mill Delivery Received">Feed Mill Delivery Received</option>
                 <option value="Cold Storage Physical Count Audit">Cold Storage Physical Count Audit</option>
                 <option value="Damaged / Trimming Loss">Damaged / Trimming Loss</option>
-              </select>
+              </SelectDropdown>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
@@ -284,7 +285,7 @@ export const InventoryManager = () => {
             <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Category *</label>
-                <select
+                <SelectDropdown
                   value={newItem.category}
                   onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
                   className="form-select"
@@ -292,7 +293,7 @@ export const InventoryManager = () => {
                   {inventoryCategories.map((cat) => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
-                </select>
+                </SelectDropdown>
               </div>
 
               <div className="form-group">

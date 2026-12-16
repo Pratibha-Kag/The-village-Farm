@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { Modal } from '../../components/ui/Modal';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import { Plus, Search, ShoppingBag, Calendar, DollarSign } from 'lucide-react';
 
 export const PurchasesManager = () => {
@@ -174,7 +175,7 @@ export const PurchasesManager = () => {
             <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Category *</label>
-                <select
+                <SelectDropdown
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   className="form-select"
@@ -184,7 +185,7 @@ export const PurchasesManager = () => {
                   <option value="Packaging">Packaging Trays & Cool Gel</option>
                   <option value="Veterinary">Veterinary Probiotics & Care</option>
                   <option value="Equipment">Farm Equipment</option>
-                </select>
+                </SelectDropdown>
               </div>
 
               <div className="form-group">

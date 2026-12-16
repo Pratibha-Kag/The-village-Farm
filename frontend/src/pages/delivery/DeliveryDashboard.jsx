@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { OpenStreetMap } from '../../components/common/OpenStreetMap';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import {
   MapPin,
   Truck,
@@ -1024,7 +1025,7 @@ export const DeliveryDashboard = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <label style={{ fontSize: '0.78125rem', fontWeight: 600 }}>Assign Driver:</label>
-                      <select
+                      <SelectDropdown
                         value={selectedOrder.assignedDriverId || ''}
                         onChange={(e) => assignDriver(selectedOrder.id, e.target.value)}
                         className="form-select"
@@ -1036,7 +1037,7 @@ export const DeliveryDashboard = () => {
                             {d.name} ({d.status})
                           </option>
                         ))}
-                      </select>
+                      </SelectDropdown>
                     </div>
 
                     {/* Status Transitions */}

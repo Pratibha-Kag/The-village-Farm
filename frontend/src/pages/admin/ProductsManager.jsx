@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useFarm } from '../../context/FarmContext';
 import { Modal } from '../../components/ui/Modal';
-import { Plus, Edit, Trash2, Eye, CheckCircle2, XCircle, Search, Star, Package } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, CheckCircle2, XCircle, Search, Star, Package, ChevronDown, Check } from 'lucide-react';
 
 export const ProductsManager = () => {
   const { products, categories, addProduct, updateProduct, deleteProduct, toggleProductActive, addCategory } = useFarm();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [viewingProduct, setViewingProduct] = useState(null);
   const [isAddCatOpen, setIsAddCatOpen] = useState(false);
@@ -103,20 +105,43 @@ export const ProductsManager = () => {
             />
           </div>
 
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="form-select"
-            style={{ width: 'auto', minWidth: '175px', flexShrink: 0 }}
-            aria-label="Filter by product category"
+          <div
+            style={{ position: 'relative', width: 'auto', minWidth: '175px', flexShrink: 0, zIndex: isFilterDropdownOpen ? 8 : 1 }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setIsFilterDropdownOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setIsFilterDropdownOpen(false);
+            }}
           >
-            <option value="All">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+            <button
+              type="button"
+              className="form-select"
+              aria-label="Filter by product category"
+              aria-haspopup="listbox"
+              aria-expanded={isFilterDropdownOpen}
+              onClick={() => setIsFilterDropdownOpen((open) => !open)}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%', textAlign: 'left', borderColor: isFilterDropdownOpen ? 'var(--amber-primary)' : undefined, boxShadow: isFilterDropdownOpen ? '0 0 0 3px rgba(209, 18, 67, 0.12)' : undefined }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {selectedCategory === 'All' ? 'All Categories' : categories.find((cat) => cat.id === selectedCategory)?.name || selectedCategory}
+              </span>
+              <ChevronDown size={16} aria-hidden="true" style={{ flexShrink: 0, transform: isFilterDropdownOpen ? 'rotate(180deg)' : undefined }} />
+            </button>
+            {isFilterDropdownOpen && (
+              <div role="listbox" aria-label="Filter by product category" style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, maxHeight: 'min(220px, 30vh)', overflowY: 'auto', overscrollBehavior: 'contain', zIndex: 9, border: '1px solid var(--border-beige)', borderRadius: 'var(--radius-sm)', background: 'var(--white)', boxShadow: 'var(--shadow-sm)' }}>
+                {[{ id: 'All', name: 'All Categories' }, ...categories].map((category) => {
+                  const selected = category.id === selectedCategory;
+                  return (
+                    <button key={category.id} type="button" role="option" aria-selected={selected} className="expense-category-option" onClick={() => { setSelectedCategory(category.id); setIsFilterDropdownOpen(false); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%', padding: '0.5rem 0.75rem', textAlign: 'left', whiteSpace: 'nowrap' }}>
+                      <span>{category.name}</span>
+                      {selected && <Check size={16} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap', flexShrink: 0 }}>
@@ -301,6 +326,7 @@ export const ProductsManager = () => {
           onClose={() => {
             setIsAddModalOpen(false);
             setEditingProduct(null);
+            setIsCategoryDropdownOpen(false);
           }}
           title={editingProduct ? `Edit ${editingProduct.name}` : 'Add New Farm Cut'}
           maxWidth="600px"
@@ -320,18 +346,108 @@ export const ProductsManager = () => {
 
             <div className="form-grid-2">
               <div className="form-group">
-                <label className="form-label">Category *</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="form-select"
+                <label className="form-label" id="product-category-label">Category *</label>
+                <div
+                  style={{ position: 'relative', zIndex: isCategoryDropdownOpen ? 5 : 'auto' }}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setIsCategoryDropdownOpen(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && isCategoryDropdownOpen) {
+                      event.stopPropagation();
+                      setIsCategoryDropdownOpen(false);
+                    }
+                  }}
                 >
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}{cat.isComingSoon ? ' (Coming Soon)' : ''}
-                    </option>
-                  ))}
-                </select>
+                  <button
+                    type="button"
+                    id="product-category-trigger"
+                    className="form-select"
+                    aria-labelledby="product-category-label"
+                    aria-haspopup="listbox"
+                    aria-expanded={isCategoryDropdownOpen}
+                    aria-controls="product-category-options"
+                    onClick={() => setIsCategoryDropdownOpen((open) => !open)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      textAlign: 'left',
+                      minWidth: 0,
+                      backgroundColor: isCategoryDropdownOpen ? 'var(--amber-soft)' : 'var(--white)',
+                      borderColor: isCategoryDropdownOpen ? 'var(--amber-primary)' : undefined,
+                      boxShadow: isCategoryDropdownOpen ? '0 0 0 3px rgba(209, 18, 67, 0.12)' : undefined,
+                      transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast)'
+                    }}
+                  >
+                    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                      {categories.find((cat) => cat.id === formData.category)?.name || formData.category}
+                      {categories.find((cat) => cat.id === formData.category)?.isComingSoon ? ' (Coming Soon)' : ''}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      style={{
+                        flexShrink: 0,
+                        transform: isCategoryDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform var(--transition-fast)'
+                      }}
+                    />
+                  </button>
+                  {isCategoryDropdownOpen && (
+                    <div
+                      id="product-category-options"
+                      role="listbox"
+                      aria-labelledby="product-category-label"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 0.35rem)',
+                        left: 0,
+                        right: 0,
+                        width: '100%',
+                        maxHeight: 'min(220px, 30vh)',
+                        overflowY: 'auto',
+                        overscrollBehavior: 'contain',
+                        zIndex: 6,
+                        border: '1px solid var(--border-beige)',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--white)',
+                        boxShadow: 'var(--shadow-sm)'
+                      }}
+                    >
+                      {categories.map((cat) => {
+                        const selected = cat.id === formData.category;
+                        const label = `${cat.name}${cat.isComingSoon ? ' (Coming Soon)' : ''}`;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            role="option"
+                            className="expense-category-option"
+                            aria-selected={selected}
+                            onClick={() => {
+                              setFormData((current) => ({ ...current, category: cat.id }));
+                              setIsCategoryDropdownOpen(false);
+                            }}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '0.5rem',
+                              width: '100%',
+                              padding: '0.625rem 0.75rem',
+                              textAlign: 'left',
+                              lineHeight: 1.4
+                            }}
+                          >
+                            <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{label}</span>
+                            {selected && <Check size={16} aria-hidden="true" style={{ flexShrink: 0 }} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="form-group">

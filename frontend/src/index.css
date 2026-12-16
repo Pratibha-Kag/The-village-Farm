@@ -1019,3 +1019,30 @@ p {
   .container { padding-inline: 0.75rem; }
   .cart-drawer-panel { width: 100vw !important; }
 }
+
+/* Expense category dropdown: use the farm crimson instead of the browser blue highlight. */
+.expense-category-option {
+  color: var(--primary-text);
+  background-color: var(--white);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.expense-category-option[aria-selected="true"] {
+  color: var(--white);
+  background-color: var(--amber-primary);
+  font-weight: 600;
+}
+
+.expense-category-option:hover,
+.expense-category-option:focus-visible {
+  color: var(--white) !important;
+  background-color: var(--amber-primary) !important;
+  outline: none;
+}
+
+/* When another option is hovered, keep only that row highlighted. */
+[role="listbox"]:has(.expense-category-option:hover) .expense-category-option[aria-selected="true"]:not(:hover) {
+  color: var(--primary-text);
+  background-color: var(--white);
+  font-weight: 400;
+}

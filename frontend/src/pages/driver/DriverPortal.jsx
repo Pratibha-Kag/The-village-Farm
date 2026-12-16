@@ -3,6 +3,7 @@ import { useFarm } from '../../context/FarmContext';
 import { OpenStreetMap } from '../../components/common/OpenStreetMap';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Modal } from '../../components/ui/Modal';
+import { SelectDropdown } from '../../components/ui/SelectDropdown';
 import {
   Truck,
   Phone,
@@ -105,7 +106,7 @@ export const DriverPortal = () => {
         ? `Delivered fresh to customer. Handed over at doorstep. Cash of ₹${completingOrder.total} collected.`
         : `Delivered fresh to customer. Handed over at doorstep. Prepaid order confirmed.`;
 
-      driverUpdateDelivery(completingOrder.id, 'delivered', note);
+      driverUpdateDelivery(completingOrder.id, 'delivered', note, cashCollected);
       if (showToast) showToast(`Order #${completingOrder.id} successfully delivered!`, 'success');
       setCompletingOrder(null);
     }
@@ -990,7 +991,7 @@ export const DriverPortal = () => {
                 <label style={{ fontSize: '0.78125rem', fontWeight: 700, color: '#374151', display: 'block', marginBottom: '6px' }}>
                   Switch Driver Profile (Demo Roster)
                 </label>
-                <select
+                <SelectDropdown
                   value={activeDriverId}
                   onChange={(e) => {
                     setActiveDriverId(e.target.value);
@@ -1004,7 +1005,7 @@ export const DriverPortal = () => {
                       {d.name} — {d.vehicle}
                     </option>
                   ))}
-                </select>
+                </SelectDropdown>
               </div>
 
               {/* Hub Emergency Helpline */}
@@ -1337,7 +1338,7 @@ export const DriverPortal = () => {
 
             <div className="form-group">
               <label className="form-label">Issue Reason *</label>
-              <select
+              <SelectDropdown
                 value={failureReason}
                 onChange={(e) => setFailureReason(e.target.value)}
                 className="form-select"
@@ -1348,7 +1349,7 @@ export const DriverPortal = () => {
                 <option value="Gate security refused entry">Gate security refused entry</option>
                 <option value="Customer cancelled at door">Customer cancelled at door</option>
                 <option value="Cold-chain temperature alert">Cold-chain temperature alert</option>
-              </select>
+              </SelectDropdown>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
